@@ -220,3 +220,22 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
 .gacha-card-art:has(img),
 .ten-strip-art:has(img){padding:0;background:none}
 .result-card-image{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin-bottom:8px;border:1px solid #ffffff22}
+
+.sp-shop-grid{display:grid;gap:12px;margin:14px 0 20px}
+.shop-balance{font-size:16px;white-space:nowrap}
+.sp-shop-card{display:grid;grid-template-columns:58px 1fr;gap:12px;padding:14px;border:1px solid #473653;border-radius:18px;background:linear-gradient(145deg,#21162e,#140e1d)}
+.sp-shop-icon{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:#ffffff0b;border:1px solid #ffffff17}
+.sp-shop-copy{min-width:0;display:grid;gap:4px}
+.sp-shop-copy>strong{font-size:16px}
+.sp-shop-copy p{margin:4px 0 0;font-size:12px;line-height:1.5;color:#d9cce0}
+.sp-shop-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #ffffff12;padding-top:11px}
+.sp-shop-footer>strong{font-size:17px}
+.sp-history{margin-top:22px}
+.sp-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #ffffff12}
+.sp-history-row>span{font-weight:900;color:#d7b7e4}
+.admin-shop-form{display:grid;gap:10px}
+.admin-shop-form textarea.field{min-height:90px;resize:vertical}
+.admin-shop-list{display:grid;gap:10px}
+.admin-shop-item{display:grid;gap:10px;padding:13px;border:1px solid #3d2d48;border-radius:14px;background:#171020}
+.admin-shop-item p{margin:5px 0}
+.admin-shop-actions{display:flex;gap:8px;justify-content:flex-end}
