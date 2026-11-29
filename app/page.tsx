@@ -134,7 +134,7 @@ function Main(){
           const rows=(history.data??[]) as SpRedemption[];
           setShopHistory(rows);
           Promise.all(rows.map(async h=>{
-            if(!h.reward_path)return [h.redemption_id,""] as const;
+            if(!h.reward_path||h.reward_path.startsWith("local:"))return [h.redemption_id,""] as const;
             const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(h.reward_path,3600);
             return [h.redemption_id,s?.signedUrl??""] as const;
           })).then(entries=>setShopRewardUrls(Object.fromEntries(entries)));
@@ -226,6 +226,34 @@ function Main(){
     if(e)setError(e.message);
   }
 
+  async function downloadShopReward(h:SpRedemption){
+    if(!supabase||!h.reward_path)return;
+
+    if(h.reward_path.startsWith("local:")){
+      const {data:{session}}=await supabase.auth.getSession();
+      const token=session?.access_token;
+      if(!token){setError("ログイン情報を確認できませんでした");return;}
+
+      const res=await fetch("/api/shop-reward/"+h.item_id,{
+        headers:{Authorization:"Bearer "+token}
+      });
+      if(!res.ok){setError("限定素材を受け取れませんでした");return;}
+
+      const blob=await res.blob();
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;
+      a.download=h.item_title+".mp3";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    await downloadOwned(shopRewardUrls[h.redemption_id]||null,h.item_title);
+  }
+
   async function redeemSpItem(item:SpShopItem){
     if(!supabase||busy)return;
     if(spBalance<item.cost){setError("SPが足りません");return;}
@@ -241,7 +269,7 @@ function Main(){
         const rows=(h.data??[]) as SpRedemption[];
         setShopHistory(rows);
         const entries=await Promise.all(rows.map(async x=>{
-          if(!x.reward_path)return [x.redemption_id,""] as const;
+          if(!x.reward_path||x.reward_path.startsWith("local:"))return [x.redemption_id,""] as const;
           const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(x.reward_path,3600);
           return [x.redemption_id,s?.signedUrl??""] as const;
         }));
@@ -636,7 +664,7 @@ function Main(){
         </div>}
         {shopHistory.length?<div className="card stack sp-history"><div className="row"><h3>交換履歴</h3><span className="muted">{shopHistory.length}件</span></div>{shopHistory.map(h=><div className="sp-history-row" key={h.redemption_id}>
             <div><strong>{h.item_title}</strong><div className="muted">{new Date(h.created_at).toLocaleString("ja-JP")}</div>{h.reward_kind?<div className="muted">🎁 {h.reward_kind==="audio"?"音源 / ボイス":h.reward_kind==="image"?"画像":h.reward_kind==="video"?"動画":"ファイル"}</div>:null}</div>
-            <div className="sp-history-actions"><span>-{h.cost} SP</span>{h.reward_path?<button className="btn secondary" disabled={!shopRewardUrls[h.redemption_id]} onClick={()=>downloadOwned(shopRewardUrls[h.redemption_id]||null,h.item_title)}>受け取る</button>:null}</div>
+            <div className="sp-history-actions"><span>-{h.cost} SP</span>{h.reward_path?<button className="btn secondary" disabled={!h.reward_path||(!h.reward_path.startsWith("local:")&&!shopRewardUrls[h.redemption_id])} onClick={()=>downloadShopReward(h)}>受け取る</button>:null}</div>
           </div>)}</div>:null}
       </>:<div className="card"><p className="muted">ページが見つかりません。</p></div>}
     </>}
