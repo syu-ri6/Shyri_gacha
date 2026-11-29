@@ -220,6 +220,125 @@ function Main(){
     window.open("https://x.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank","noopener,noreferrer");
   }
 
+  async function loadImage(src:string){
+    return await new Promise<HTMLImageElement>((resolve,reject)=>{
+      const img=new Image();
+      img.crossOrigin="anonymous";
+      img.onload=()=>resolve(img);
+      img.onerror=reject;
+      img.src=src;
+    });
+  }
+
+  async function makeResultShareImage(cards:DrawResult[]){
+    if(!supabase||cards.length===0)return null;
+    const {data}=await supabase.rpc("shuri_get_collection_v3");
+    const owned=((data??[]) as CollectionItem[]);
+    const byPrize=Object.fromEntries(owned.map(x=>[x.prize_id,x]));
+    const signed:Record<string,string>={};
+    await Promise.all(cards.map(async card=>{
+      const item=byPrize[card.prize_id];
+      if(item?.card_image_path){
+        const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,600);
+        if(s?.signedUrl)signed[card.prize_id]=s.signedUrl;
+      }else if(item?.card_image_url){
+        signed[card.prize_id]=item.card_image_url;
+      }
+    }));
+
+    const canvas=document.createElement("canvas");
+    canvas.width=1080;canvas.height=1350;
+    const ctx=canvas.getContext("2d");
+    if(!ctx)return null;
+
+    const bg=ctx.createLinearGradient(0,0,1080,1350);
+    bg.addColorStop(0,"#251432");bg.addColorStop(.5,"#130c1b");bg.addColorStop(1,"#09070d");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
+
+    ctx.fillStyle="#ffffff";
+    ctx.font="900 54px system-ui,-apple-system,sans-serif";
+    ctx.fillText("SHURI GACHA",64,86);
+    ctx.font="800 30px system-ui,-apple-system,sans-serif";
+    ctx.fillStyle="#d8c7e2";
+    ctx.fillText(cards.length===10?"10 PULL RESULT":"GACHA RESULT",66,132);
+
+    const cols=5;
+    const gap=18;
+    const margin=54;
+    const cardW=(1080-margin*2-gap*(cols-1))/cols;
+    const cardH=470;
+    const startY=190;
+    const rarityBorder:Record<string,string>={N:"#766b80",R:"#79a9d8",SR:"#a77be1",SSR:"#f0a0d5",UR:"#f6dd79"};
+
+    for(let i=0;i<cards.length;i++){
+      const card=cards[i];
+      const col=i%cols,row=Math.floor(i/cols);
+      const x=margin+col*(cardW+gap),y=startY+row*(cardH+gap);
+      ctx.save();
+      ctx.fillStyle="#1d1426";
+      ctx.strokeStyle=rarityBorder[card.rarity]||"#766b80";
+      ctx.lineWidth=6;
+      ctx.beginPath();
+      ctx.roundRect(x,y,cardW,cardH,18);
+      ctx.fill();ctx.stroke();ctx.clip();
+
+      const src=signed[card.prize_id];
+      if(src){
+        try{
+          const img=await loadImage(src);
+          const scale=Math.max(cardW/img.width,(cardH-90)/img.height);
+          const dw=img.width*scale,dh=img.height*scale;
+          ctx.drawImage(img,x+(cardW-dw)/2,y+(cardH-90-dh)/2,dw,dh);
+        }catch{}
+      }else{
+        const cg=ctx.createLinearGradient(x,y,x+cardW,y+cardH);
+        cg.addColorStop(0,"#5e3b72");cg.addColorStop(1,"#23152d");
+        ctx.fillStyle=cg;ctx.fillRect(x,y,cardW,cardH-90);
+        ctx.font="700 68px system-ui";ctx.textAlign="center";ctx.fillStyle="#ffffffaa";
+        ctx.fillText("🐰",x+cardW/2,y+190);
+      }
+
+      const shade=ctx.createLinearGradient(0,y+cardH-150,0,y+cardH);
+      shade.addColorStop(0,"#09060d00");shade.addColorStop(1,"#09060df5");
+      ctx.fillStyle=shade;ctx.fillRect(x,y+cardH-160,cardW,160);
+
+      ctx.textAlign="left";
+      ctx.font="900 28px system-ui";
+      ctx.fillStyle="#fff";
+      ctx.fillText(card.rarity,x+14,y+cardH-48);
+      ctx.font="700 17px system-ui";
+      const title=card.prize_title.length>10?card.prize_title.slice(0,9)+"…":card.prize_title;
+      ctx.fillText(title,x+14,y+cardH-20);
+      if(!card.is_duplicate){
+        ctx.fillStyle="#fff";
+        ctx.font="900 17px system-ui";
+        ctx.textAlign="right";
+        ctx.fillText("NEW",x+cardW-12,y+26);
+      }
+      ctx.restore();
+    }
+
+    ctx.textAlign="center";
+    ctx.font="800 26px system-ui";
+    ctx.fillStyle="#c9b7d3";
+    ctx.fillText("#SHURIGACHA",540,1285);
+    return await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/png",.96));
+  }
+
+  async function shareResultImage(cards:DrawResult[]){
+    const blob=await makeResultShareImage(cards);
+    if(!blob){setError("結果画像を作れませんでした");return;}
+    const file=new File([blob],"shuri-gacha-result.png",{type:"image/png"});
+    const text=cards.length===10?"SHURI GACHA 10連結果🎰 #SHURIGACHA":"SHURI GACHA 結果🎴 #SHURIGACHA";
+    const nav=navigator as Navigator & {canShare?:(data:ShareData)=>boolean};
+    if(navigator.share&&(!nav.canShare||nav.canShare({files:[file]}))){
+      try{await navigator.share({text,files:[file]});return;}catch(e){if((e as Error).name==="AbortError")return;}
+    }
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");a.href=url;a.download="shuri-gacha-result.png";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }
+
   const statusLabel=profile?.verification_status==="verified"?"✅ 確認済み":profile?.verification_status==="pending"?"⏳ 承認待ち":profile?.verification_status==="rejected"?"❌ 再確認が必要":"未確認";
   const rarityRank:Record<string,number>={N:1,R:2,SR:3,SSR:4,UR:5};
   const bestRevealCard=pendingResults.length?pendingResults.reduce((a,b)=>(rarityRank[b.rarity]||0)>(rarityRank[a.rarity]||0)?b:a,pendingResults[0]):null;
@@ -363,7 +482,10 @@ function Main(){
                     </div>
                   </div>)}
                 </div>
-                <button className="btn block ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultsToX();}}>𝕏 10連結果をシェア</button>
+                <div className="ten-share-actions">
+                  <button className="btn block ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultImage(pendingResults);}}>📸 結果画像をシェア</button>
+                  <button className="btn secondary block ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultsToX();}}>𝕏 文章でシェア</button>
+                </div>
               </div>:revealCard?<div className="gacha-reveal-wrap" onClick={advanceReveal}>
                 <div className="gacha-burst">✦ ✧ ✦</div>
                 <div className={"gacha-prize-card rarity-"+revealCard.rarity.toLowerCase()}>
@@ -381,7 +503,7 @@ function Main(){
               </div>:null}
             </div>
           </div>:null}
-          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏 結果をシェア</button></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}><span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
+          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results)}>📸 画像</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏 文章</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}><span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
           <details className="card odds-card">
             <summary>提供割合を見る</summary>
             <div className="odds-list">
