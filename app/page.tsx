@@ -27,6 +27,7 @@ type CollectionItem={
 };
 type SpShopItem={id:string;event_id:string;event_title:string;title:string;description:string|null;cost:number};
 type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;reward_path:string|null;reward_kind:"audio"|"image"|"video"|"file"|null;created_at:string};
+type MyTitle={title_id:string;title_name:string;description:string|null;icon:string|null;acquired_at:string;equipped:boolean};
 
 function Main(){
   const supabase=getSupabase();
@@ -41,6 +42,7 @@ function Main(){
   const [shopItems,setShopItems]=useState<SpShopItem[]>([]);
   const [shopHistory,setShopHistory]=useState<SpRedemption[]>([]);
   const [shopRewardUrls,setShopRewardUrls]=useState<Record<string,string>>({});
+  const [myTitles,setMyTitles]=useState<MyTitle[]>([]);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -141,6 +143,12 @@ function Main(){
         }
       });
     }
+    if(user&&(view==="home"||view==="profile")&&supabase){
+      supabase.rpc("shuri_get_my_titles").then(({data,error})=>{
+        if(error)setError(error.message);
+        else setMyTitles((data??[]) as MyTitle[]);
+      });
+    }
   },[user,view]);
 
   async function signIn(){
@@ -225,6 +233,20 @@ function Main(){
     const {error:e}=await supabase.auth.signOut();
     if(e)setError(e.message);
   }
+
+  async function equipTitle(titleId:string|null){
+    if(!supabase||busy)return;
+    setBusy(true);setError("");
+    const {error:e}=await supabase.rpc("shuri_equip_title",{target_title:titleId});
+    if(e)setError(e.message);
+    else{
+      const {data,error}=await supabase.rpc("shuri_get_my_titles");
+      if(error)setError(error.message);
+      else setMyTitles((data??[]) as MyTitle[]);
+    }
+    setBusy(false);
+  }
+
 
   async function downloadShopReward(h:SpRedemption){
     if(!supabase||!h.reward_path)return;
@@ -488,7 +510,7 @@ function Main(){
       <div className="card stack"><h2>まずはログイン！</h2><p className="muted">Googleでログイン後、REALITY名を登録して本人確認へ進もう。</p><button className="btn block" onClick={signIn} disabled={!supabase}>Googleでログイン</button></div>
     </>:<>
       {view==="home"?<>
-        <div className="eyebrow">WELCOME BACK</div><h2>{profile?.reality_name||"しゅりなー"} さん 🐰</h2>
+        <div className="eyebrow">WELCOME BACK</div>{myTitles.find(t=>t.equipped)?<div className="equipped-title-badge">{myTitles.find(t=>t.equipped)?.icon||"🏅"} {myTitles.find(t=>t.equipped)?.title_name}</div>:null}<h2>{profile?.reality_name||"しゅりなー"} さん 🐰</h2>
         <div className="grid"><div className="stat"><div className="muted">🎟 SHURI TICKET</div><strong>{ticketBalance}</strong><span className="small"> 枚</span></div><div className="stat"><div className="muted">✨ SHURI POINT</div><strong>{spBalance}</strong><span className="small"> SP</span></div></div>
         <div className="card stack"><strong>✅ Googleログイン済み</strong><p className="muted">本人確認：{statusLabel}</p><Link className="btn" href="/?view=profile">REALITY名・本人確認へ</Link></div>
         <div className="hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
@@ -496,6 +518,7 @@ function Main(){
         <h2>MY PROFILE 🐰</h2>
         <div className="card stack"><label htmlFor="reality">REALITY表示名</label><input id="reality" className="field" value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="REALITYでの名前"/><button className="btn" disabled={busy||!name.trim()} onClick={saveName}>表示名を保存</button></div>
         <div className="card stack"><h3>REALITY本人確認</h3><p className="muted">状態：{statusLabel}</p>{profile?.verification_status!=="verified"?<><p className="small">「本人確認を申請」を押したら、配信で「申請したよ」と教えてください。</p><button className="btn secondary" disabled={busy||!profile?.reality_name||profile?.verification_status==="pending"} onClick={requestVerification}>{profile?.verification_status==="pending"?"申請済み":"本人確認を申請"}</button></>:<p className="success">本人確認が完了しています！</p>}</div>
+        <div className="card stack title-card"><div className="row"><h3>MY TITLES 🏅</h3><span className="muted">{myTitles.length}個</span></div>{myTitles.length===0?<p className="muted">まだ称号を持っていません。</p>:<div className="my-title-list">{myTitles.map(t=><button key={t.title_id} className={t.equipped?"my-title-row equipped":"my-title-row"} disabled={busy} onClick={()=>equipTitle(t.equipped?null:t.title_id)}><span className="my-title-icon">{t.icon||"🏅"}</span><span className="my-title-copy"><strong>{t.title_name}</strong>{t.description?<small>{t.description}</small>:null}</span><span className="my-title-action">{t.equipped?"装備中":"装備する"}</span></button>)}</div>}</div>
         <button className="btn secondary" onClick={signOut}>ログアウト</button><p className="muted">Googleメールアドレスは他のユーザーには公開されません。</p><Link href="/" className="muted">← ホームへ戻る</Link>
       </>:view==="gacha"?<>
         <div className="gacha-header">
