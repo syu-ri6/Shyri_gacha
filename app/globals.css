@@ -274,3 +274,13 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
   .title-rule-actions{width:100%}
   .title-rule-actions .btn,.title-rule-actions .mini-danger{flex:1}
 }
+
+.title-unlock-overlay{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:24px}
+.title-unlock-backdrop{position:absolute;inset:0;background:#07040bd9;backdrop-filter:blur(9px)}
+.title-unlock-card{position:relative;z-index:1;width:min(86vw,360px);text-align:center;padding:28px 22px 22px;border-radius:24px;border:1px solid #d6a6ef66;background:radial-gradient(circle at 50% 0,#5c367880 0,#24152f 42%,#130c1b 100%);box-shadow:0 22px 70px #000a,0 0 38px #bd82dc33;animation:titleUnlockPop .38s cubic-bezier(.18,.9,.25,1.15)}
+.title-unlock-sparkles{font-size:20px;letter-spacing:10px;color:#ecd6ff;margin-bottom:8px;animation:titleUnlockGlow 1.2s ease-in-out infinite alternate}
+.title-unlock-icon{width:92px;height:92px;margin:14px auto 12px;border-radius:50%;display:grid;place-items:center;font-size:48px;background:linear-gradient(145deg,#ffffff18,#ffffff08);border:1px solid #ffffff33;box-shadow:0 0 30px #c48ee055}
+.title-unlock-card h2{margin:8px 0 6px;font-size:25px}
+.title-unlock-card p{margin:0 0 18px;color:#d8c8e0;font-size:12px;line-height:1.6}
+@keyframes titleUnlockPop{from{opacity:0;transform:scale(.78) translateY(18px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes titleUnlockGlow{from{opacity:.5;transform:scale(.98)}to{opacity:1;transform:scale(1.05)}}
