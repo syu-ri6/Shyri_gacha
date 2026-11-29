@@ -263,3 +263,14 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
 .title-admin-row{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;padding:12px;border:1px solid #3b2b46;border-radius:14px;background:#171020}
 .title-admin-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:#ffffff0b;font-size:24px}
 .title-admin-row p{margin:4px 0 0}
+
+.title-rule-list{display:grid;gap:9px;margin-top:12px}
+.title-rule-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #3b2c47;border-radius:14px;background:#171020}
+.title-rule-row .muted{margin-top:4px;font-size:10px}
+.title-rule-actions{display:flex;gap:7px;flex-shrink:0}
+.title-rule-actions .btn{padding:8px 9px;font-size:10px}
+@media(max-width:420px){
+  .title-rule-row{align-items:flex-start;flex-direction:column}
+  .title-rule-actions{width:100%}
+  .title-rule-actions .btn,.title-rule-actions .mini-danger{flex:1}
+}
