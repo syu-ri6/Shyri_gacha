@@ -248,3 +248,18 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
   .sp-history-row{align-items:flex-start}
   .sp-history-actions{flex-direction:column;align-items:flex-end}
 }
+
+.equipped-title-badge{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;margin:4px 0 8px;border-radius:999px;border:1px solid #b98bd233;background:linear-gradient(135deg,#2a1a38,#1a1124);font-size:12px;font-weight:900;box-shadow:0 0 18px #b77bd51a}
+.title-card{margin-top:14px}
+.my-title-list{display:grid;gap:8px}
+.my-title-row{appearance:none;width:100%;display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;text-align:left;padding:11px 12px;border:1px solid #3d2e49;border-radius:14px;background:#17101f;color:#fff}
+.my-title-row.equipped{border-color:#c796dd;background:linear-gradient(135deg,#2b1938,#1b1125);box-shadow:0 0 18px #be86d522}
+.my-title-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#ffffff0b;font-size:22px}
+.my-title-copy{display:grid;gap:2px;min-width:0}
+.my-title-copy strong{font-size:13px}
+.my-title-copy small{color:#bfaec8;font-size:10px;line-height:1.4}
+.my-title-action{font-size:10px;font-weight:900;color:#d9b8e8;white-space:nowrap}
+.title-admin-list{display:grid;gap:9px}
+.title-admin-row{display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;padding:12px;border:1px solid #3b2b46;border-radius:14px;background:#171020}
+.title-admin-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:#ffffff0b;font-size:24px}
+.title-admin-row p{margin:4px 0 0}
