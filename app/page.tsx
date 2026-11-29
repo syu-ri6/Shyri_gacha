@@ -43,6 +43,7 @@ function Main(){
   const [shopHistory,setShopHistory]=useState<SpRedemption[]>([]);
   const [shopRewardUrls,setShopRewardUrls]=useState<Record<string,string>>({});
   const [myTitles,setMyTitles]=useState<MyTitle[]>([]);
+  const [newTitleQueue,setNewTitleQueue]=useState<MyTitle[]>([]);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -143,7 +144,7 @@ function Main(){
         }
       });
     }
-    if(user&&(view==="home"||view==="profile")&&supabase){
+    if(user&&supabase){
       supabase.rpc("shuri_get_my_titles").then(({data,error})=>{
         if(error)setError(error.message);
         else setMyTitles((data??[]) as MyTitle[]);
@@ -156,6 +157,21 @@ function Main(){
     setError("");
     const {error:e}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});
     if(e)setError(e.message);
+  }
+
+  async function getTitleSnapshot(){
+    if(!supabase)return [] as MyTitle[];
+    const {data,error}=await supabase.rpc("shuri_get_my_titles");
+    if(error){setError(error.message);return [] as MyTitle[];}
+    return (data??[]) as MyTitle[];
+  }
+
+  async function detectNewTitles(before:MyTitle[]){
+    const after=await getTitleSnapshot();
+    const beforeIds=new Set(before.map(t=>t.title_id));
+    const unlocked=after.filter(t=>!beforeIds.has(t.title_id));
+    setMyTitles(after);
+    if(unlocked.length)setNewTitleQueue(q=>[...q,...unlocked]);
   }
 
   async function saveName(){
@@ -176,6 +192,7 @@ function Main(){
 
   async function draw(count:1|10){
     if(!supabase)return;
+    const titlesBefore=await getTitleSnapshot();
     setBusy(true);setError("");setResults([]);setPendingResults([]);setRevealIndex(0);setSkipTen(false);
     const key=crypto.randomUUID();
     const {data,error:e}=await supabase.rpc("shuri_draw_gacha",{pull_count:count,request_key:key});
@@ -207,6 +224,7 @@ function Main(){
       setRevealIndex(0);
       setSkipTen(false);
       setTicketBalance(Number(rows[0].remaining_balance));
+      await detectNewTitles(titlesBefore);
     }else{
       setBusy(false);
     }
@@ -280,6 +298,7 @@ function Main(){
     if(!supabase||busy)return;
     if(spBalance<item.cost){setError("SPが足りません");return;}
     if(!window.confirm(item.title+"を "+item.cost+" SPで交換しますか？"))return;
+    const titlesBefore=await getTitleSnapshot();
     setBusy(true);setError("");
     const {data,error:e}=await supabase.rpc("shuri_redeem_sp_shop_item",{target_item:item.id});
     if(e)setError(e.message);
@@ -297,6 +316,7 @@ function Main(){
         }));
         setShopRewardUrls(Object.fromEntries(entries));
       }
+      await detectNewTitles(titlesBefore);
     }
     setBusy(false);
   }
@@ -502,6 +522,11 @@ function Main(){
     setSkipTen(false);
   }
 
+  const newTitle=newTitleQueue[0]??null;
+  function closeNewTitle(){
+    setNewTitleQueue(q=>q.slice(1));
+  }
+
   return <AppShell>
     {!supabase?<div className="notice">🔧 Supabase接続設定が未完了です。</div>:null}
     {error?<p className="notice danger" role="alert">{error}</p>:null}
@@ -691,6 +716,17 @@ function Main(){
           </div>)}</div>:null}
       </>:<div className="card"><p className="muted">ページが見つかりません。</p></div>}
     </>}
+    {newTitle&&!animating?<div className="title-unlock-overlay" onClick={closeNewTitle}>
+      <div className="title-unlock-backdrop"/>
+      <div className="title-unlock-card" onClick={e=>e.stopPropagation()}>
+        <div className="title-unlock-sparkles">✦ ✧ ✦</div>
+        <div className="eyebrow">NEW TITLE GET!</div>
+        <div className="title-unlock-icon">{newTitle.icon||"🏅"}</div>
+        <h2>{newTitle.title_name}</h2>
+        {newTitle.description?<p>{newTitle.description}</p>:null}
+        <button className="btn block" onClick={closeNewTitle}>{newTitleQueue.length>1?"次の称号を見る":"受け取る"}</button>
+      </div>
+    </div>:null}
   </AppShell>;
 }
 export default function Page(){return <Suspense fallback={<div className="app">読み込み中...</div>}><Main/></Suspense>}
