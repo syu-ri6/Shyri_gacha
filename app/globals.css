@@ -214,3 +214,9 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
   .ten-share-actions{grid-template-columns:1fr}
   .result-share-actions .btn{padding:8px 9px}
 }
+
+.gacha-card-art img,
+.ten-strip-art img{width:100%;height:100%;object-fit:cover;display:block}
+.gacha-card-art:has(img),
+.ten-strip-art:has(img){padding:0;background:none}
+.result-card-image{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;margin-bottom:8px;border:1px solid #ffffff22}
