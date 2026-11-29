@@ -7,6 +7,7 @@ const items=[
   ["/admin/events","🎰","イベント"],
   ["/admin/verification","👤","本人確認"],
   ["/admin/tickets","🎟","チケット"],
+  ["/admin/shop","🛍️","SP SHOP"],
   ["/admin/history","🧾","履歴"],
 ] as const;
 
