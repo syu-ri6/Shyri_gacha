@@ -239,3 +239,12 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
 .admin-shop-item{display:grid;gap:10px;padding:13px;border:1px solid #3d2d48;border-radius:14px;background:#171020}
 .admin-shop-item p{margin:5px 0}
 .admin-shop-actions{display:flex;gap:8px;justify-content:flex-end}
+
+.sp-history-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.sp-history-actions>span{font-weight:900;color:#d7b7e4}
+.sp-history-actions .btn{padding:8px 10px;font-size:10px}
+.admin-shop-item>.admin-upload-box{margin-top:2px}
+@media(max-width:390px){
+  .sp-history-row{align-items:flex-start}
+  .sp-history-actions{flex-direction:column;align-items:flex-end}
+}
