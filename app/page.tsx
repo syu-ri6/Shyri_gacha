@@ -42,6 +42,7 @@ function Main(){
   const [prizes,setPrizes]=useState<GachaPrize[]>([]);
   const [results,setResults]=useState<DrawResult[]>([]);
   const [pendingResults,setPendingResults]=useState<DrawResult[]>([]);
+  const [drawCardAssets,setDrawCardAssets]=useState<Record<string,string>>({});
   const [animating,setAnimating]=useState(false);
   const [gachaStage,setGachaStage]=useState<"idle"|"tap"|"charging"|"reveal"|"summary">("idle");
   const [animationRarity,setAnimationRarity]=useState("N");
@@ -156,6 +157,19 @@ function Main(){
 
     const rows=(data??[]) as DrawResult[];
     if(rows.length){
+      const {data:collectionData}=await supabase.rpc("shuri_get_collection_v3");
+      const owned=((collectionData??[]) as CollectionItem[]);
+      const assets:Record<string,string>={};
+      await Promise.all(rows.map(async row=>{
+        const item=owned.find(x=>x.prize_id===row.prize_id);
+        if(item?.card_image_path){
+          const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,1800);
+          if(s?.signedUrl)assets[row.prize_id]=s.signedUrl;
+        }else if(item?.card_image_url){
+          assets[row.prize_id]=item.card_image_url;
+        }
+      }));
+      setDrawCardAssets(assets);
       setAnimationRarity(rows[0].rarity);
       setPendingResults(rows);
       setAnimating(true);
@@ -471,7 +485,7 @@ function Main(){
                   {pendingResults.map((r,i)=><div className={"ten-result-card ten-strip-card rarity-"+r.rarity.toLowerCase()} key={r.result_position}>
                     {!r.is_duplicate?<span className="ten-new-label">NEW</span>:null}
                     <span className="ten-card-number">{i+1}</span>
-                    <div className="ten-card-art ten-strip-art">🐰</div>
+                    <div className="ten-card-art ten-strip-art">{drawCardAssets[r.prize_id]?<img src={drawCardAssets[r.prize_id]} alt={r.prize_title}/>:<span>🐰</span>}</div>
                     <div className="ten-strip-gradient"/>
                     <div className="ten-strip-info">
                       <strong>{r.prize_title}</strong>
@@ -491,7 +505,7 @@ function Main(){
                 <div className={"gacha-prize-card rarity-"+revealCard.rarity.toLowerCase()}>
                   <div className="gacha-card-shine"/>
                   <div className="gacha-card-rarity">{revealCard.rarity}</div>
-                  <div className="gacha-card-art">🐰</div>
+                  <div className="gacha-card-art">{drawCardAssets[revealCard.prize_id]?<img src={drawCardAssets[revealCard.prize_id]} alt={revealCard.prize_title}/>:<span>🐰</span>}</div>
                   <div className="gacha-card-title">{revealCard.prize_title}</div>
                   <div className={revealCard.is_duplicate?"dupe-badge":"new-badge"}>
                     {revealCard.is_duplicate?"重複 +"+revealCard.sp_awarded+" SP":"NEW!"}
@@ -503,7 +517,7 @@ function Main(){
               </div>:null}
             </div>
           </div>:null}
-          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results)}>📸 画像</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏 文章</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}><span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
+          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results)}>📸 画像</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏 文章</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}>{drawCardAssets[r.prize_id]?<img className="result-card-image" src={drawCardAssets[r.prize_id]} alt={r.prize_title}/>:null}<span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
           <details className="card odds-card">
             <summary>提供割合を見る</summary>
             <div className="odds-list">
