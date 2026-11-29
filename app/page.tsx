@@ -25,6 +25,8 @@ type CollectionItem={
   card_image_url:string|null;download_url:string|null;download_kind:"audio"|"image"|"video"|"file"|null;
   card_image_path:string|null;download_path:string|null;
 };
+type SpShopItem={id:string;event_id:string;event_title:string;title:string;description:string|null;cost:number};
+type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;created_at:string};
 
 function Main(){
   const supabase=getSupabase();
@@ -36,6 +38,8 @@ function Main(){
   const [ticketBalance,setTicketBalance]=useState(0);
   const [spBalance,setSpBalance]=useState(0);
   const [collection,setCollection]=useState<CollectionItem[]>([]);
+  const [shopItems,setShopItems]=useState<SpShopItem[]>([]);
+  const [shopHistory,setShopHistory]=useState<SpRedemption[]>([]);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -117,6 +121,15 @@ function Main(){
           return [item.prize_id,urls] as const;
         }));
         setSignedAssets(Object.fromEntries(entries));
+      });
+    }
+    if(user&&view==="shop"&&supabase){
+      Promise.all([
+        supabase.rpc("shuri_get_active_sp_shop"),
+        supabase.rpc("shuri_get_my_sp_shop_redemptions")
+      ]).then(([items,history])=>{
+        if(items.error)setError(items.error.message);else setShopItems((items.data??[]) as SpShopItem[]);
+        if(history.error)setError(history.error.message);else setShopHistory((history.data??[]) as SpRedemption[]);
       });
     }
   },[user,view]);
@@ -202,6 +215,22 @@ function Main(){
     if(!supabase)return;
     const {error:e}=await supabase.auth.signOut();
     if(e)setError(e.message);
+  }
+
+  async function redeemSpItem(item:SpShopItem){
+    if(!supabase||busy)return;
+    if(spBalance<item.cost){setError("SPが足りません");return;}
+    if(!window.confirm(item.title+"を "+item.cost+" SPで交換しますか？"))return;
+    setBusy(true);setError("");
+    const {data,error:e}=await supabase.rpc("shuri_redeem_sp_shop_item",{target_item:item.id});
+    if(e)setError(e.message);
+    else{
+      const row=(data?.[0]??null) as {remaining_sp:number}|null;
+      if(row)setSpBalance(Number(row.remaining_sp));
+      const h=await supabase.rpc("shuri_get_my_sp_shop_redemptions");
+      if(!h.error)setShopHistory((h.data??[]) as SpRedemption[]);
+    }
+    setBusy(false);
   }
 
   async function downloadOwned(url:string|null,filename:string){
@@ -578,7 +607,17 @@ function Main(){
             <div className="gacha-close-hint">外側をタップして閉じる</div>
           </div>
         </div>:null}
-      </>:<div className="card stack"><h2>SP SHOP 🛍️</h2><p className="muted">SP交換所は次のステップでつなぎます。</p><Link href="/" className="btn secondary">ホームへ</Link></div>}
+      </>:view==="shop"?<>
+        <div className="row"><div><div className="eyebrow">SHURI POINT EXCHANGE</div><h2>SP SHOP 🛍️</h2></div><strong className="shop-balance">✨ {spBalance} SP</strong></div>
+        {shopItems.length===0?<div className="card stack"><h3>交換商品は準備中</h3><p className="muted">開催中イベントのSP交換商品がここに並ぶよ。</p></div>:<div className="sp-shop-grid">
+          {shopItems.map(item=><div className="sp-shop-card" key={item.id}>
+            <div className="sp-shop-icon">🎁</div>
+            <div className="sp-shop-copy"><strong>{item.title}</strong><span className="muted">{item.event_title}</span>{item.description?<p>{item.description}</p>:null}</div>
+            <div className="sp-shop-footer"><strong>✨ {item.cost} SP</strong><button className="btn" disabled={busy||spBalance<item.cost} onClick={()=>redeemSpItem(item)}>{spBalance<item.cost?"SP不足":"交換する"}</button></div>
+          </div>)}
+        </div>}
+        {shopHistory.length?<div className="card stack sp-history"><div className="row"><h3>交換履歴</h3><span className="muted">{shopHistory.length}件</span></div>{shopHistory.map(h=><div className="sp-history-row" key={h.redemption_id}><div><strong>{h.item_title}</strong><div className="muted">{new Date(h.created_at).toLocaleString("ja-JP")}</div></div><span>-{h.cost} SP</span></div>)}</div>:null}
+      </>:<div className="card"><p className="muted">ページが見つかりません。</p></div>}
     </>}
   </AppShell>;
 }
