@@ -26,7 +26,7 @@ type CollectionItem={
   card_image_path:string|null;download_path:string|null;
 };
 type SpShopItem={id:string;event_id:string;event_title:string;title:string;description:string|null;cost:number};
-type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;created_at:string};
+type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;reward_path:string|null;reward_kind:"audio"|"image"|"video"|"file"|null;created_at:string};
 
 function Main(){
   const supabase=getSupabase();
@@ -40,6 +40,7 @@ function Main(){
   const [collection,setCollection]=useState<CollectionItem[]>([]);
   const [shopItems,setShopItems]=useState<SpShopItem[]>([]);
   const [shopHistory,setShopHistory]=useState<SpRedemption[]>([]);
+  const [shopRewardUrls,setShopRewardUrls]=useState<Record<string,string>>({});
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -129,7 +130,15 @@ function Main(){
         supabase.rpc("shuri_get_my_sp_shop_redemptions")
       ]).then(([items,history])=>{
         if(items.error)setError(items.error.message);else setShopItems((items.data??[]) as SpShopItem[]);
-        if(history.error)setError(history.error.message);else setShopHistory((history.data??[]) as SpRedemption[]);
+        if(history.error)setError(history.error.message);else{
+          const rows=(history.data??[]) as SpRedemption[];
+          setShopHistory(rows);
+          Promise.all(rows.map(async h=>{
+            if(!h.reward_path)return [h.redemption_id,""] as const;
+            const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(h.reward_path,3600);
+            return [h.redemption_id,s?.signedUrl??""] as const;
+          })).then(entries=>setShopRewardUrls(Object.fromEntries(entries)));
+        }
       });
     }
   },[user,view]);
@@ -228,7 +237,16 @@ function Main(){
       const row=(data?.[0]??null) as {remaining_sp:number}|null;
       if(row)setSpBalance(Number(row.remaining_sp));
       const h=await supabase.rpc("shuri_get_my_sp_shop_redemptions");
-      if(!h.error)setShopHistory((h.data??[]) as SpRedemption[]);
+      if(!h.error){
+        const rows=(h.data??[]) as SpRedemption[];
+        setShopHistory(rows);
+        const entries=await Promise.all(rows.map(async x=>{
+          if(!x.reward_path)return [x.redemption_id,""] as const;
+          const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(x.reward_path,3600);
+          return [x.redemption_id,s?.signedUrl??""] as const;
+        }));
+        setShopRewardUrls(Object.fromEntries(entries));
+      }
     }
     setBusy(false);
   }
@@ -616,7 +634,10 @@ function Main(){
             <div className="sp-shop-footer"><strong>✨ {item.cost} SP</strong><button className="btn" disabled={busy||spBalance<item.cost} onClick={()=>redeemSpItem(item)}>{spBalance<item.cost?"SP不足":"交換する"}</button></div>
           </div>)}
         </div>}
-        {shopHistory.length?<div className="card stack sp-history"><div className="row"><h3>交換履歴</h3><span className="muted">{shopHistory.length}件</span></div>{shopHistory.map(h=><div className="sp-history-row" key={h.redemption_id}><div><strong>{h.item_title}</strong><div className="muted">{new Date(h.created_at).toLocaleString("ja-JP")}</div></div><span>-{h.cost} SP</span></div>)}</div>:null}
+        {shopHistory.length?<div className="card stack sp-history"><div className="row"><h3>交換履歴</h3><span className="muted">{shopHistory.length}件</span></div>{shopHistory.map(h=><div className="sp-history-row" key={h.redemption_id}>
+            <div><strong>{h.item_title}</strong><div className="muted">{new Date(h.created_at).toLocaleString("ja-JP")}</div>{h.reward_kind?<div className="muted">🎁 {h.reward_kind==="audio"?"音源 / ボイス":h.reward_kind==="image"?"画像":h.reward_kind==="video"?"動画":"ファイル"}</div>:null}</div>
+            <div className="sp-history-actions"><span>-{h.cost} SP</span>{h.reward_path?<button className="btn secondary" disabled={!shopRewardUrls[h.redemption_id]} onClick={()=>downloadOwned(shopRewardUrls[h.redemption_id]||null,h.item_title)}>受け取る</button>:null}</div>
+          </div>)}</div>:null}
       </>:<div className="card"><p className="muted">ページが見つかりません。</p></div>}
     </>}
   </AppShell>;
