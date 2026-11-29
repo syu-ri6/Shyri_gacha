@@ -207,3 +207,10 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
 .admin-upload-box input{width:100%;font-size:11px;color:#d9c7e2}
 .admin-upload-box small{color:#a995b3}
 @media(max-width:420px){.admin-upload-grid{grid-template-columns:1fr}}
+
+.ten-share-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.result-share-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:390px){
+  .ten-share-actions{grid-template-columns:1fr}
+  .result-share-actions .btn{padding:8px 9px}
+}
