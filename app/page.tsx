@@ -1,5 +1,5 @@
 "use client";
-import {Suspense,useEffect,useState} from "react";
+import {Suspense,useEffect,useRef,useState} from "react";
 import {useSearchParams} from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -54,6 +54,7 @@ function Main(){
   const [urAlerts,setUrAlerts]=useState<UrAlert[]>([]);
   const [gachaStats,setGachaStats]=useState<GachaStats[]>([]);
   const [urToast,setUrToast]=useState<UrAlert|null>(null);
+  const urLastSeen=useRef<string|null>(null);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -184,6 +185,30 @@ function Main(){
       });
     }
   },[user,view]);
+
+  useEffect(()=>{
+    if(!supabase||!user||!urAlertEnabled||!(view==="home"||view==="gacha"||view==="stats"))return;
+    let active=true;
+    async function checkUr(){
+      const {data,error}=await supabase.rpc("shuri_get_recent_ur_alerts");
+      if(error||!active)return;
+      const rows=(data??[]) as UrAlert[];
+      const newest=rows[0]??null;
+      setUrAlerts(rows);
+      if(!newest)return;
+      if(urLastSeen.current===null){
+        urLastSeen.current=newest.drawn_at;
+        return;
+      }
+      if(newest.drawn_at!==urLastSeen.current){
+        urLastSeen.current=newest.drawn_at;
+        setUrToast(newest);
+      }
+    }
+    checkUr();
+    const timer=window.setInterval(checkUr,20000);
+    return ()=>{active=false;window.clearInterval(timer);};
+  },[supabase,user,urAlertEnabled,view]);
 
   async function toggleUrAlerts(){
     if(!supabase||busy)return;
