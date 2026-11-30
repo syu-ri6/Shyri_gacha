@@ -18,7 +18,7 @@ export default function AppShell({children}:{children:React.ReactNode}){
   },[path]);
 
   return <div className="app">
-    <header className="top"><Link href="/" className="brand">🐰 SHURI <span>GACHA</span></Link><Bell size={21}/></header>
+    <header className="top"><Link href="/" className="brand">🐰 SHURI <span>GACHA</span></Link><Link href="/?view=stats" className={view==="stats"?"top-bell active":"top-bell"} aria-label="UR速報・匿名統計"><Bell size={21}/></Link></header>
     {children}
     <nav className="nav" aria-label="メインメニュー">
       {links.map(([key,href,label,Icon])=><Link href={href} key={key} onClick={()=>setView(key)} className={path==="/"&&view===key?"active":""}><Icon size={20}/>{label}</Link>)}
