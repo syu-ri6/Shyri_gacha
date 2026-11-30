@@ -29,6 +29,7 @@ type SpShopItem={id:string;event_id:string;event_title:string;title:string;descr
 type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;reward_path:string|null;reward_kind:"audio"|"image"|"video"|"file"|null;created_at:string};
 type MyTitle={title_id:string;title_name:string;description:string|null;icon:string|null;acquired_at:string;equipped:boolean};
 type MissionItem={mission_id:string;code:string;title:string;description:string|null;trigger_type:string;target_count:number;trigger_value:string|null;progress:number;completed:boolean;claimed:boolean;reward_ticket:number;reward_sp:number;reward_title_name:string|null;reward_title_icon:string|null};
+type PityStatus={event_id:string;threshold:number|null;pulls_since_reset:number;remaining:number|null;enabled:boolean};
 
 function Main(){
   const supabase=getSupabase();
@@ -46,6 +47,7 @@ function Main(){
   const [myTitles,setMyTitles]=useState<MyTitle[]>([]);
   const [newTitleQueue,setNewTitleQueue]=useState<MyTitle[]>([]);
   const [missions,setMissions]=useState<MissionItem[]>([]);
+  const [pityStatus,setPityStatus]=useState<PityStatus|null>(null);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -81,14 +83,17 @@ function Main(){
 
   async function refreshGacha(){
     if(!supabase)return;
-    const [ev,ps]=await Promise.all([
+    const [ev,ps,pity]=await Promise.all([
       supabase.rpc("shuri_get_active_event"),
-      supabase.rpc("shuri_get_active_prizes")
+      supabase.rpc("shuri_get_active_prizes"),
+      supabase.rpc("shuri_get_pity_status")
     ]);
     if(ev.error){setError(ev.error.message);return;}
     if(ps.error){setError(ps.error.message);return;}
+    if(pity.error){setError(pity.error.message);return;}
     setEvent((ev.data?.[0]??null) as GachaEvent|null);
     setPrizes((ps.data??[]) as GachaPrize[]);
+    setPityStatus((pity.data?.[0]??null) as PityStatus|null);
   }
 
   useEffect(()=>{
@@ -250,6 +255,8 @@ function Main(){
       setRevealIndex(0);
       setSkipTen(false);
       setTicketBalance(Number(rows[0].remaining_balance));
+      const pityNow=await supabase.rpc("shuri_get_pity_status");
+      if(!pityNow.error)setPityStatus((pityNow.data?.[0]??null) as PityStatus|null);
       await detectNewTitles(titlesBefore);
     }else{
       setBusy(false);
@@ -612,6 +619,11 @@ function Main(){
             </div>
             <span className="tag">1回 = 1枚</span>
           </div>
+          {pityStatus?.enabled&&pityStatus.threshold?<div className="pity-card">
+            <div className="pity-head"><div><div className="eyebrow">PITY</div><strong>🎯 天井まであと {pityStatus.remaining}回</strong></div><span>{pityStatus.pulls_since_reset} / {pityStatus.threshold}</span></div>
+            <div className="pity-progress"><span style={{width:Math.min(100,(pityStatus.pulls_since_reset/pityStatus.threshold)*100)+"%"}}/></div>
+            <div className="muted">天井到達時は対象景品が1つ確定します。</div>
+          </div>:null}
 
           <div className="card gacha-draw-card">
             <div className="gacha-draw-head">
