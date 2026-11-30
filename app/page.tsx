@@ -457,7 +457,7 @@ function Main(){
     });
   }
 
-  async function makeResultShareImage(cards:DrawResult[]){
+  async function makeResultShareImage(cards:DrawResult[],format:"square"|"portrait"="portrait"){
     if(!supabase||cards.length===0)return null;
     const {data}=await supabase.rpc("shuri_get_collection_v3");
     const owned=((data??[]) as CollectionItem[]);
@@ -474,13 +474,15 @@ function Main(){
     }));
 
     const canvas=document.createElement("canvas");
-    canvas.width=1080;canvas.height=1350;
+    const canvasW=1080;
+    const canvasH=format==="square"?1080:1350;
+    canvas.width=canvasW;canvas.height=canvasH;
     const ctx=canvas.getContext("2d");
     if(!ctx)return null;
 
-    const bg=ctx.createLinearGradient(0,0,1080,1350);
+    const bg=ctx.createLinearGradient(0,0,canvasW,canvasH);
     bg.addColorStop(0,"#251432");bg.addColorStop(.5,"#130c1b");bg.addColorStop(1,"#09070d");
-    ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
+    ctx.fillStyle=bg;ctx.fillRect(0,0,canvasW,canvasH);
 
     ctx.fillStyle="#ffffff";
     ctx.font="900 54px system-ui,-apple-system,sans-serif";
@@ -489,18 +491,24 @@ function Main(){
     ctx.fillStyle="#d8c7e2";
     ctx.fillText(cards.length===10?"10 PULL RESULT":"GACHA RESULT",66,132);
 
-    const cols=5;
+    const isTen=cards.length===10;
+    const cols=isTen?5:1;
     const gap=18;
-    const margin=54;
-    const cardW=(1080-margin*2-gap*(cols-1))/cols;
-    const cardH=470;
-    const startY=190;
+    const margin=isTen?54:0;
+    const cardW=isTen
+      ?(canvasW-54*2-gap*4)/5
+      :(format==="square"?560:640);
+    const cardH=isTen
+      ?(format==="square"?350:470)
+      :(format==="square"?720:950);
+    const startY=format==="square"?175:190;
     const rarityBorder:Record<string,string>={N:"#766b80",R:"#79a9d8",SR:"#a77be1",SSR:"#f0a0d5",UR:"#f6dd79"};
 
     for(let i=0;i<cards.length;i++){
       const card=cards[i];
       const col=i%cols,row=Math.floor(i/cols);
-      const x=margin+col*(cardW+gap),y=startY+row*(cardH+gap);
+      const x=isTen?54+col*(cardW+gap):(canvasW-cardW)/2;
+      const y=isTen?startY+row*(cardH+gap):startY;
       ctx.save();
       ctx.fillStyle="#1d1426";
       ctx.strokeStyle=rarityBorder[card.rarity]||"#766b80";
@@ -521,8 +529,8 @@ function Main(){
         const cg=ctx.createLinearGradient(x,y,x+cardW,y+cardH);
         cg.addColorStop(0,"#5e3b72");cg.addColorStop(1,"#23152d");
         ctx.fillStyle=cg;ctx.fillRect(x,y,cardW,cardH-90);
-        ctx.font="700 68px system-ui";ctx.textAlign="center";ctx.fillStyle="#ffffffaa";
-        ctx.fillText("🐰",x+cardW/2,y+190);
+        ctx.font=(isTen?"700 68px system-ui":"700 150px system-ui");ctx.textAlign="center";ctx.fillStyle="#ffffffaa";
+        ctx.fillText("🐰",x+cardW/2,y+(isTen?190:cardH*.48));
       }
 
       const shade=ctx.createLinearGradient(0,y+cardH-150,0,y+cardH);
@@ -530,15 +538,15 @@ function Main(){
       ctx.fillStyle=shade;ctx.fillRect(x,y+cardH-160,cardW,160);
 
       ctx.textAlign="left";
-      ctx.font="900 28px system-ui";
+      ctx.font=isTen?"900 28px system-ui":"900 42px system-ui";
       ctx.fillStyle="#fff";
       ctx.fillText(card.rarity,x+14,y+cardH-48);
-      ctx.font="700 17px system-ui";
-      const title=card.prize_title.length>10?card.prize_title.slice(0,9)+"…":card.prize_title;
+      ctx.font=isTen?"700 17px system-ui":"800 28px system-ui";
+      const title=isTen&&card.prize_title.length>10?card.prize_title.slice(0,9)+"…":card.prize_title;
       ctx.fillText(title,x+14,y+cardH-20);
       if(!card.is_duplicate){
         ctx.fillStyle="#fff";
-        ctx.font="900 17px system-ui";
+        ctx.font=isTen?"900 17px system-ui":"900 26px system-ui";
         ctx.textAlign="right";
         ctx.fillText("NEW",x+cardW-12,y+26);
       }
@@ -548,21 +556,21 @@ function Main(){
     ctx.textAlign="center";
     ctx.font="800 26px system-ui";
     ctx.fillStyle="#c9b7d3";
-    ctx.fillText("#SHURIGACHA",540,1285);
+    ctx.fillText("#SHURIGACHA",canvasW/2,canvasH-55);
     return await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,"image/png",.96));
   }
 
-  async function shareResultImage(cards:DrawResult[]){
-    const blob=await makeResultShareImage(cards);
+  async function shareResultImage(cards:DrawResult[],format:"square"|"portrait"="portrait"){
+    const blob=await makeResultShareImage(cards,format);
     if(!blob){setError("結果画像を作れませんでした");return;}
-    const file=new File([blob],"shuri-gacha-result.png",{type:"image/png"});
+    const file=new File([blob],"shuri-gacha-result-"+format+".png",{type:"image/png"});
     const text=cards.length===10?"SHURI GACHA 10連結果🎰 #SHURIGACHA":"SHURI GACHA 結果🎴 #SHURIGACHA";
     const nav=navigator as Navigator & {canShare?:(data:ShareData)=>boolean};
     if(navigator.share&&(!nav.canShare||nav.canShare({files:[file]}))){
       try{await navigator.share({text,files:[file]});return;}catch(e){if((e as Error).name==="AbortError")return;}
     }
     const url=URL.createObjectURL(blob);
-    const a=document.createElement("a");a.href=url;a.download="shuri-gacha-result.png";document.body.appendChild(a);a.click();a.remove();
+    const a=document.createElement("a");a.href=url;a.download="shuri-gacha-result-"+format+".png";document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),3000);
   }
 
@@ -764,8 +772,9 @@ function Main(){
                   </div>)}
                 </div>
                 <div className="ten-share-actions">
-                  <button className="btn block ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultImage(pendingResults);}}>📸 結果画像をシェア</button>
-                  <button className="btn secondary block ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultsToX();}}>𝕏 文章でシェア</button>
+                  <button className="btn ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultImage(pendingResults,"square");}}>⬜ 正方形</button>
+                  <button className="btn ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultImage(pendingResults,"portrait");}}>▯ 縦長</button>
+                  <button className="btn secondary ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultsToX();}}>𝕏 文章</button>
                 </div>
               </div>:revealCard?<div className="gacha-reveal-wrap" onClick={advanceReveal}>
                 <div className="gacha-burst">✦ ✧ ✦</div>
@@ -784,7 +793,7 @@ function Main(){
               </div>:null}
             </div>
           </div>:null}
-          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results)}>📸 画像</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏 文章</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}>{drawCardAssets[r.prize_id]?<img className="result-card-image" src={drawCardAssets[r.prize_id]} alt={r.prize_title}/>:null}<span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
+          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"square")}>⬜</button><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"portrait")}>▯</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}>{drawCardAssets[r.prize_id]?<img className="result-card-image" src={drawCardAssets[r.prize_id]} alt={r.prize_title}/>:null}<span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
           <details className="card odds-card">
             <summary>提供割合を見る</summary>
             <div className="odds-list">
