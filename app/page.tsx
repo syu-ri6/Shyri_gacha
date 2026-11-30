@@ -188,9 +188,10 @@ function Main(){
 
   useEffect(()=>{
     if(!supabase||!user||!urAlertEnabled||!(view==="home"||view==="gacha"||view==="stats"))return;
+    const client=supabase;
     let active=true;
     async function checkUr(){
-      const {data,error}=await supabase.rpc("shuri_get_recent_ur_alerts");
+      const {data,error}=await client.rpc("shuri_get_recent_ur_alerts");
       if(error||!active)return;
       const rows=(data??[]) as UrAlert[];
       const newest=rows[0]??null;
