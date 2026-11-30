@@ -32,6 +32,7 @@ type MissionItem={mission_id:string;code:string;title:string;description:string|
 type PityStatus={event_id:string;threshold:number|null;pulls_since_reset:number;remaining:number|null;enabled:boolean};
 type UrAlert={event_title:string;prize_title:string;rarity:string;drawn_at:string};
 type GachaStats={event_id:string;event_title:string;total_pulls:number;unique_players:number;n_count:number;r_count:number;sr_count:number;ssr_count:number;ur_count:number;duplicate_count:number;total_sp_awarded:number};
+type RecentDraw={prize_id:string;prize_title:string;rarity:string;is_duplicate:boolean;sp_awarded:number;drawn_at:string;card_image_url:string|null;card_image_path:string|null};
 
 function Main(){
   const supabase=getSupabase();
@@ -55,6 +56,8 @@ function Main(){
   const [urAlerts,setUrAlerts]=useState<UrAlert[]>([]);
   const [gachaStats,setGachaStats]=useState<GachaStats[]>([]);
   const [urToast,setUrToast]=useState<UrAlert|null>(null);
+  const [recentDraws,setRecentDraws]=useState<RecentDraw[]>([]);
+  const [recentDrawAssets,setRecentDrawAssets]=useState<Record<string,string>>({});
   const urLastSeen=useRef<string|null>(null);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
@@ -158,6 +161,58 @@ function Main(){
           })).then(entries=>setShopRewardUrls(Object.fromEntries(entries)));
         }
       });
+    }
+    if(user&&view==="profile"&&supabase){
+      Promise.all([
+        supabase.rpc("shuri_get_collection_catalog"),
+        supabase.rpc("shuri_get_my_missions"),
+        supabase.rpc("shuri_get_pity_status"),
+        supabase.rpc("shuri_get_my_sp_shop_redemptions"),
+        supabase.rpc("shuri_get_recent_draw_items",{limit_count:6})
+      ]).then(async([catalog,missionRes,pityRes,history,recent])=>{
+        if(catalog.error)setError(catalog.error.message);else{
+          const items=(catalog.data??[]) as CollectionItem[];
+          setCollection(items);
+          const entries=await Promise.all(items.filter(item=>item.owned).map(async item=>{
+            const urls:{card?:string;download?:string}={};
+            if(item.card_image_path){
+              const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,3600);
+              if(s?.signedUrl)urls.card=s.signedUrl;
+            }
+            if(item.download_path){
+              const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.download_path,3600);
+              if(s?.signedUrl)urls.download=s.signedUrl;
+            }
+            return [item.prize_id,urls] as const;
+          }));
+          setSignedAssets(Object.fromEntries(entries));
+        }
+        if(missionRes.error)setError(missionRes.error.message);else setMissions((missionRes.data??[]) as MissionItem[]);
+        if(pityRes.error)setError(pityRes.error.message);else setPityStatus((pityRes.data?.[0]??null) as PityStatus|null);
+        if(history.error)setError(history.error.message);else{
+          const rows=(history.data??[]) as SpRedemption[];
+          setShopHistory(rows);
+          const entries=await Promise.all(rows.map(async h=>{
+            if(!h.reward_path||h.reward_path.startsWith("local:"))return [h.redemption_id,""] as const;
+            const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(h.reward_path,3600);
+            return [h.redemption_id,s?.signedUrl??""] as const;
+          }));
+          setShopRewardUrls(Object.fromEntries(entries));
+        }
+        if(recent.error)setError(recent.error.message);else{
+          const rows=(recent.data??[]) as RecentDraw[];
+          setRecentDraws(rows);
+          const assets:Record<string,string>={};
+          await Promise.all(rows.map(async x=>{
+            if(x.card_image_path){
+              const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(x.card_image_path,3600);
+              if(s?.signedUrl)assets[x.prize_id]=s.signedUrl;
+            }else if(x.card_image_url)assets[x.prize_id]=x.card_image_url;
+          }));
+          setRecentDrawAssets(assets);
+        }
+      });
+      refreshGacha();
     }
     if(user&&supabase){
       supabase.rpc("shuri_get_my_titles").then(({data,error})=>{
