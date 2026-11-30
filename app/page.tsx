@@ -20,8 +20,8 @@ type DrawResult={
   remaining_balance:number;remaining_sp:number;
 };
 type CollectionItem={
-  event_id:string;event_title:string;prize_id:string;prize_title:string;
-  rarity:string;is_secret:boolean;obtained_count:number;first_obtained_at:string;
+  event_id:string;event_title:string;event_status:string;prize_id:string;prize_title:string;
+  rarity:string;is_secret:boolean;owned:boolean;obtained_count:number;first_obtained_at:string|null;
   card_image_url:string|null;download_url:string|null;download_kind:"audio"|"image"|"video"|"file"|null;
   card_image_path:string|null;download_path:string|null;
 };
@@ -43,6 +43,7 @@ function Main(){
   const [ticketBalance,setTicketBalance]=useState(0);
   const [spBalance,setSpBalance]=useState(0);
   const [collection,setCollection]=useState<CollectionItem[]>([]);
+  const [collectionEvent,setCollectionEvent]=useState<string>("all");
   const [shopItems,setShopItems]=useState<SpShopItem[]>([]);
   const [shopHistory,setShopHistory]=useState<SpRedemption[]>([]);
   const [shopRewardUrls,setShopRewardUrls]=useState<Record<string,string>>({});
@@ -122,11 +123,11 @@ function Main(){
   useEffect(()=>{
     if(user&&view==="gacha")refreshGacha();
     if(user&&view==="collection"&&supabase){
-      supabase.rpc("shuri_get_collection_v3").then(async({data,error})=>{
+      supabase.rpc("shuri_get_collection_catalog").then(async({data,error})=>{
         if(error){setError(error.message);return;}
         const items=(data??[]) as CollectionItem[];
         setCollection(items);
-        const entries=await Promise.all(items.map(async item=>{
+        const entries=await Promise.all(items.filter(item=>item.owned).map(async item=>{
           const urls:{card?:string;download?:string}={};
           if(item.card_image_path){
             const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,3600);
@@ -802,39 +803,63 @@ function Main(){
           </details>
         </>}
       </>:view==="collection"?<>
-        <div className="row"><h2>COLLECTION 🎧</h2><strong>✨ {spBalance} SP</strong></div>
-        {collection.length===0?<div className="card"><p className="muted">まだ景品を獲得していません。ガチャを引くとここに集まるよ。</p></div>:<>
-          {[...new Set(collection.map(x=>x.event_title))].map(title=><div key={title}>
-            <h3 className="section-title">{title}</h3>
-            {["N","R","SR","SSR","UR"].map(rarityName=>{
-              const items=collection.filter(x=>x.event_title===title&&x.rarity===rarityName);
+        {(()=>{
+          const events=[...new Map(collection.map(x=>[x.event_id,x.event_title])).entries()];
+          const visible=collectionEvent==="all"?collection:collection.filter(x=>x.event_id===collectionEvent);
+          const ownedCount=visible.filter(x=>x.owned).length;
+          const totalCount=visible.length;
+          const pct=totalCount?Math.round((ownedCount/totalCount)*100):0;
+          return <>
+            <div className="row"><div><div className="eyebrow">COLLECTION BOOK</div><h2>COLLECTION 🎴</h2></div><strong>{ownedCount} / {totalCount}</strong></div>
+            <div className="collection-progress-card">
+              <div className="collection-progress-head"><span>図鑑完成度</span><strong>{pct}%</strong></div>
+              <div className="collection-progress"><span style={{width:pct+"%"}}/></div>
+            </div>
+            <div className="collection-event-tabs">
+              <button className={collectionEvent==="all"?"collection-event-tab active":"collection-event-tab"} onClick={()=>setCollectionEvent("all")}>全体</button>
+              {events.map(([id,title])=><button key={id} className={collectionEvent===id?"collection-event-tab active":"collection-event-tab"} onClick={()=>setCollectionEvent(id)}>{title}</button>)}
+            </div>
+
+            {totalCount===0?<div className="card"><p className="muted">まだ図鑑データがありません。</p></div>:["N","R","SR","SSR","UR"].map(rarityName=>{
+              const items=visible.filter(x=>x.rarity===rarityName);
               if(items.length===0)return null;
+              const rarityOwned=items.filter(x=>x.owned).length;
               return <div className="collection-rarity-section" key={rarityName}>
                 <div className="collection-rarity-head">
                   <span className={"rarity-pill rarity-"+rarityName.toLowerCase()}>{rarityName}</span>
-                  <span className="muted">{items.length}種</span>
+                  <span className="muted">{rarityOwned} / {items.length}</span>
                 </div>
                 <div className="collection-grid">
-                  {items.map(x=><button type="button" className={"collection-card collection-thumb rarity-"+x.rarity.toLowerCase()} key={x.prize_id} onClick={()=>setSelectedCollection(x)}>
-                    <span className="rarity">{x.rarity}</span>
-                    <div className="collection-card-art">{(signedAssets[x.prize_id]?.card||x.card_image_url)?<img src={signedAssets[x.prize_id]?.card||x.card_image_url||""} alt={x.prize_title}/>:<span>🐰</span>}</div>
-                    <strong>{x.prize_title}</strong>
-                    <span className="muted">獲得 {x.obtained_count}回</span>
-                  </button>)}
+                  {items.map(x=>x.owned?
+                    <button type="button" className={"collection-card collection-thumb rarity-"+x.rarity.toLowerCase()} key={x.prize_id} onClick={()=>setSelectedCollection(x)}>
+                      <span className="rarity">{x.rarity}</span>
+                      <div className="collection-card-art">{(signedAssets[x.prize_id]?.card||x.card_image_url)?<img src={signedAssets[x.prize_id]?.card||x.card_image_url||""} alt={x.prize_title}/>:<span>🐰</span>}</div>
+                      <strong>{x.prize_title}</strong>
+                      <span className="muted">獲得 {x.obtained_count}回</span>
+                    </button>
+                  :
+                    <div className={"collection-card collection-thumb locked rarity-"+x.rarity.toLowerCase()} key={x.prize_id}>
+                      <span className="rarity">{x.rarity}</span>
+                      <div className="collection-card-art collection-lock-art"><span>🔒</span></div>
+                      <strong>{x.prize_title}</strong>
+                      <span className="muted">未所持</span>
+                    </div>
+                  )}
                 </div>
               </div>
             })}
-          </div>)}
-        </>}
-        {collection.some(x=>x.download_url||x.download_path)?<div className="collection-downloads">
-          <div className="row"><h3>DOWNLOADS 🎧</h3><span className="muted">獲得済み</span></div>
-          <div className="collection-download-list">
-            {collection.filter(x=>x.download_url||x.download_path).map(x=><div className="collection-download-row" key={x.prize_id}>
-              <div><strong>{x.prize_title}</strong><div className="muted">{x.download_kind==="audio"?"音源 / ボイス":x.download_kind==="image"?"画像":x.download_kind==="video"?"動画":"ファイル"}</div></div>
-              <button className="btn secondary" disabled={!(signedAssets[x.prize_id]?.download||x.download_url)} onClick={()=>downloadOwned(signedAssets[x.prize_id]?.download||x.download_url,x.prize_title)}>保存</button>
-            </div>)}
-          </div>
-        </div>:null}
+
+            {visible.some(x=>x.owned&&(x.download_url||x.download_path))?<div className="collection-downloads">
+              <div className="row"><h3>DOWNLOADS 🎧</h3><span className="muted">獲得済み</span></div>
+              <div className="collection-download-list">
+                {visible.filter(x=>x.owned&&(x.download_url||x.download_path)).map(x=><div className="collection-download-row" key={x.prize_id}>
+                  <div><strong>{x.prize_title}</strong><div className="muted">{x.download_kind==="audio"?"音源 / ボイス":x.download_kind==="image"?"画像":x.download_kind==="video"?"動画":"ファイル"}</div></div>
+                  <button className="btn secondary" disabled={!(signedAssets[x.prize_id]?.download||x.download_url)} onClick={()=>downloadOwned(signedAssets[x.prize_id]?.download||x.download_url,x.prize_title)}>保存</button>
+                </div>)}
+              </div>
+            </div>:null}
+          </>;
+        })()}
         {selectedCollection?<div className="collection-modal" onClick={()=>setSelectedCollection(null)}>
           <div className="collection-modal-backdrop"/>
           <div className="collection-modal-card" onClick={e=>e.stopPropagation()}>
