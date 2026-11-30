@@ -28,6 +28,7 @@ type CollectionItem={
 type SpShopItem={id:string;event_id:string;event_title:string;title:string;description:string|null;cost:number};
 type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;reward_path:string|null;reward_kind:"audio"|"image"|"video"|"file"|null;created_at:string};
 type MyTitle={title_id:string;title_name:string;description:string|null;icon:string|null;acquired_at:string;equipped:boolean};
+type MissionItem={mission_id:string;code:string;title:string;description:string|null;trigger_type:string;target_count:number;trigger_value:string|null;progress:number;completed:boolean;claimed:boolean;reward_ticket:number;reward_sp:number;reward_title_name:string|null;reward_title_icon:string|null};
 
 function Main(){
   const supabase=getSupabase();
@@ -44,6 +45,7 @@ function Main(){
   const [shopRewardUrls,setShopRewardUrls]=useState<Record<string,string>>({});
   const [myTitles,setMyTitles]=useState<MyTitle[]>([]);
   const [newTitleQueue,setNewTitleQueue]=useState<MyTitle[]>([]);
+  const [missions,setMissions]=useState<MissionItem[]>([]);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -150,6 +152,12 @@ function Main(){
         else setMyTitles((data??[]) as MyTitle[]);
       });
     }
+    if(user&&(view==="home"||view==="missions")&&supabase){
+      supabase.rpc("shuri_get_my_missions").then(({data,error})=>{
+        if(error)setError(error.message);
+        else setMissions((data??[]) as MissionItem[]);
+      });
+    }
   },[user,view]);
 
   async function signIn(){
@@ -172,6 +180,24 @@ function Main(){
     const unlocked=after.filter(t=>!beforeIds.has(t.title_id));
     setMyTitles(after);
     if(unlocked.length)setNewTitleQueue(q=>[...q,...unlocked]);
+  }
+
+  async function claimMission(m:MissionItem){
+    if(!supabase||busy||!m.completed||m.claimed)return;
+    const titlesBefore=await getTitleSnapshot();
+    setBusy(true);setError("");
+    const {error:e}=await supabase.rpc("shuri_claim_mission",{target_mission:m.mission_id});
+    if(e)setError(e.message);
+    else{
+      const [missionRes]=await Promise.all([
+        supabase.rpc("shuri_get_my_missions"),
+        refreshCore()
+      ]);
+      if(missionRes.error)setError(missionRes.error.message);
+      else setMissions((missionRes.data??[]) as MissionItem[]);
+      await detectNewTitles(titlesBefore);
+    }
+    setBusy(false);
   }
 
   async function saveName(){
@@ -538,7 +564,32 @@ function Main(){
         <div className="eyebrow">WELCOME BACK</div>{myTitles.find(t=>t.equipped)?<div className="equipped-title-badge">{myTitles.find(t=>t.equipped)?.icon||"🏅"} {myTitles.find(t=>t.equipped)?.title_name}</div>:null}<h2>{profile?.reality_name||"しゅりなー"} さん 🐰</h2>
         <div className="grid"><div className="stat"><div className="muted">🎟 SHURI TICKET</div><strong>{ticketBalance}</strong><span className="small"> 枚</span></div><div className="stat"><div className="muted">✨ SHURI POINT</div><strong>{spBalance}</strong><span className="small"> SP</span></div></div>
         <div className="card stack"><strong>✅ Googleログイン済み</strong><p className="muted">本人確認：{statusLabel}</p><Link className="btn" href="/?view=profile">REALITY名・本人確認へ</Link></div>
+        <div className="card mission-home-card">
+          <div><div className="eyebrow">MISSIONS</div><h3>⭐ ミッション</h3><p className="muted">進捗をためて、チケット・SP・称号をGET。</p></div>
+          <div className="mission-home-status"><strong>{missions.filter(m=>m.completed&&!m.claimed).length}</strong><span>受取可能</span></div>
+          <Link className="btn block" href="/?view=missions">ミッションを見る</Link>
+        </div>
         <div className="hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
+      </>:view==="missions"?<>
+        <div className="row"><div><div className="eyebrow">MISSIONS</div><h2>⭐ ミッション</h2></div><span className="tag">{missions.filter(m=>m.completed&&!m.claimed).length} 受取可能</span></div>
+        {missions.length===0?<div className="card"><p className="muted">現在公開中のミッションはありません。</p></div>:<div className="mission-list">
+          {missions.map(m=>{
+            const pct=Math.min(100,Math.round((Number(m.progress)/Math.max(1,Number(m.target_count)))*100));
+            return <div className={m.claimed?"mission-card claimed":m.completed?"mission-card completed":"mission-card"} key={m.mission_id}>
+              <div className="mission-card-head"><div><strong>{m.title}</strong>{m.description?<p className="muted">{m.description}</p>:null}</div><span className="mission-state">{m.claimed?"受取済み":m.completed?"達成！":m.progress+" / "+m.target_count}</span></div>
+              <div className="mission-progress"><span style={{width:pct+"%"}}/></div>
+              <div className="mission-card-bottom">
+                <div className="mission-reward-chips">
+                  {m.reward_ticket>0?<span>🎟 {m.reward_ticket}</span>:null}
+                  {m.reward_sp>0?<span>✨ {m.reward_sp} SP</span>:null}
+                  {m.reward_title_name?<span>{m.reward_title_icon||"🏅"} {m.reward_title_name}</span>:null}
+                  {m.reward_ticket===0&&m.reward_sp===0&&!m.reward_title_name?<span>⭐ 達成記録</span>:null}
+                </div>
+                <button className="btn" disabled={busy||!m.completed||m.claimed} onClick={()=>claimMission(m)}>{m.claimed?"受取済み":m.completed?"受け取る":"進行中"}</button>
+              </div>
+            </div>
+          })}
+        </div>}
       </>:view==="profile"?<>
         <h2>MY PROFILE 🐰</h2>
         <div className="card stack"><label htmlFor="reality">REALITY表示名</label><input id="reality" className="field" value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="REALITYでの名前"/><button className="btn" disabled={busy||!name.trim()} onClick={saveName}>表示名を保存</button></div>
