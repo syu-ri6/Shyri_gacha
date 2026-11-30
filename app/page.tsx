@@ -742,12 +742,70 @@ function Main(){
           </div>)}
         </div>
       </>:view==="profile"?<>
-        <h2>MY PROFILE 🐰</h2>
-        <div className="card stack"><label htmlFor="reality">REALITY表示名</label><input id="reality" className="field" value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="REALITYでの名前"/><button className="btn" disabled={busy||!name.trim()} onClick={saveName}>表示名を保存</button></div>
-        <div className="card stack"><h3>REALITY本人確認</h3><p className="muted">状態：{statusLabel}</p>{profile?.verification_status!=="verified"?<><p className="small">「本人確認を申請」を押したら、配信で「申請したよ」と教えてください。</p><button className="btn secondary" disabled={busy||!profile?.reality_name||profile?.verification_status==="pending"} onClick={requestVerification}>{profile?.verification_status==="pending"?"申請済み":"本人確認を申請"}</button></>:<p className="success">本人確認が完了しています！</p>}</div>
-        <div className="card stack title-card"><div className="row"><h3>MY TITLES 🏅</h3><span className="muted">{myTitles.length}個</span></div>{myTitles.length===0?<p className="muted">まだ称号を持っていません。</p>:<div className="my-title-list">{myTitles.map(t=><button key={t.title_id} className={t.equipped?"my-title-row equipped":"my-title-row"} disabled={busy} onClick={()=>equipTitle(t.equipped?null:t.title_id)}><span className="my-title-icon">{t.icon||"🏅"}</span><span className="my-title-copy"><strong>{t.title_name}</strong>{t.description?<small>{t.description}</small>:null}</span><span className="my-title-action">{t.equipped?"装備中":"装備する"}</span></button>)}</div>}</div>
-        <div className="card ur-setting-card"><div><strong>🔔 UR速報</strong><p className="muted">誰かがURを引いたとき、匿名で速報を表示します。</p></div><button className={urAlertEnabled?"ur-toggle active":"ur-toggle"} onClick={toggleUrAlerts} disabled={busy}>{urAlertEnabled?"ON":"OFF"}</button></div>
-        <button className="btn secondary" onClick={signOut}>ログアウト</button><p className="muted">Googleメールアドレスは他のユーザーには公開されません。</p><Link href="/" className="muted">← ホームへ戻る</Link>
+        {(()=>{
+          const equipped=myTitles.find(t=>t.equipped)??null;
+          const ownedCards=collection.filter(x=>x.owned).length;
+          const totalCards=collection.length;
+          const collectionPct=totalCards?Math.round((ownedCards/totalCards)*100):0;
+          const claimable=missions.filter(m=>m.completed&&!m.claimed).length;
+          const downloadable=collection.filter(x=>x.owned&&(x.download_path||x.download_url));
+          return <>
+            <div className="mypage-hero">
+              <div className="mypage-avatar">🐰</div>
+              <div className="mypage-hero-copy">
+                <div className="eyebrow">MY PAGE</div>
+                {equipped?<div className="equipped-title-badge">{equipped.icon||"🏅"} {equipped.title_name}</div>:null}
+                <h2>{profile?.reality_name||"しゅりなー"}</h2>
+                <span className={profile?.verification_status==="verified"?"mypage-verified":"mypage-unverified"}>{statusLabel}</span>
+              </div>
+            </div>
+
+            <div className="mypage-balance-grid">
+              <Link href="/?view=gacha" className="mypage-stat-card"><span>🎟</span><div><small>SHURI TICKET</small><strong>{ticketBalance}</strong></div></Link>
+              <Link href="/?view=shop" className="mypage-stat-card"><span>✨</span><div><small>SHURI POINT</small><strong>{spBalance} SP</strong></div></Link>
+              <Link href="/?view=collection" className="mypage-stat-card"><span>📚</span><div><small>図鑑完成度</small><strong>{collectionPct}%</strong><em>{ownedCards}/{totalCards}</em></div></Link>
+              <Link href="/?view=missions" className="mypage-stat-card"><span>⭐</span><div><small>ミッション</small><strong>{claimable}</strong><em>受取可能</em></div></Link>
+            </div>
+
+            {pityStatus?.enabled&&pityStatus.threshold?<Link href="/?view=gacha" className="mypage-pity-card">
+              <div><div className="eyebrow">PITY</div><strong>🎯 天井まであと {pityStatus.remaining}回</strong></div>
+              <span>{pityStatus.pulls_since_reset} / {pityStatus.threshold}</span>
+            </Link>:null}
+
+            <div className="card mypage-section">
+              <div className="row"><div><div className="eyebrow">RECENT</div><h3>最近引いたカード 🎴</h3></div><Link href="/?view=collection" className="muted">図鑑へ →</Link></div>
+              {recentDraws.length===0?<p className="muted">まだガチャ履歴がありません。</p>:<div className="mypage-recent-strip">
+                {recentDraws.map((r,i)=><div className={"mypage-recent-card rarity-"+r.rarity.toLowerCase()} key={r.drawn_at+"-"+i}>
+                  <div className="mypage-recent-art">{recentDrawAssets[r.prize_id]?<img src={recentDrawAssets[r.prize_id]} alt={r.prize_title}/>:<span>🐰</span>}</div>
+                  <div className="mypage-recent-meta"><span>{r.rarity}</span><strong>{r.prize_title}</strong>{r.is_duplicate?<small>+{r.sp_awarded}SP</small>:<small>NEW</small>}</div>
+                </div>)}
+              </div>}
+            </div>
+
+            <div className="card mypage-section">
+              <div className="row"><div><div className="eyebrow">DOWNLOADS</div><h3>保存できる素材 🎧</h3></div><span className="muted">{downloadable.length}件</span></div>
+              {downloadable.length===0&&shopHistory.length===0?<p className="muted">まだ保存できる素材はありません。</p>:<div className="mypage-download-list">
+                {downloadable.slice(0,4).map(x=><div className="mypage-download-row" key={x.prize_id}><div><strong>{x.prize_title}</strong><small>{x.download_kind==="audio"?"音源 / ボイス":x.download_kind==="image"?"画像":x.download_kind==="video"?"動画":"ファイル"}</small></div><button className="btn secondary" disabled={!(signedAssets[x.prize_id]?.download||x.download_url)} onClick={()=>downloadOwned(signedAssets[x.prize_id]?.download||x.download_url,x.prize_title)}>保存</button></div>)}
+                {shopHistory.slice(0,3).map(h=><div className="mypage-download-row" key={h.redemption_id}><div><strong>{h.item_title}</strong><small>SP SHOP交換済み</small></div><button className="btn secondary" disabled={!h.reward_path||(!h.reward_path.startsWith("local:")&&!shopRewardUrls[h.redemption_id])} onClick={()=>downloadShopReward(h)}>受け取る</button></div>)}
+              </div>}
+            </div>
+
+            <div className="card stack title-card"><div className="row"><div><div className="eyebrow">TITLES</div><h3>MY TITLES 🏅</h3></div><span className="muted">{myTitles.length}個</span></div>{myTitles.length===0?<p className="muted">まだ称号を持っていません。</p>:<div className="my-title-list">{myTitles.map(t=><button key={t.title_id} className={t.equipped?"my-title-row equipped":"my-title-row"} disabled={busy} onClick={()=>equipTitle(t.equipped?null:t.title_id)}><span className="my-title-icon">{t.icon||"🏅"}</span><span className="my-title-copy"><strong>{t.title_name}</strong>{t.description?<small>{t.description}</small>:null}</span><span className="my-title-action">{t.equipped?"装備中":"装備する"}</span></button>)}</div>}</div>
+
+            <details className="card mypage-settings">
+              <summary>⚙️ プロフィール・設定</summary>
+              <div className="stack mypage-settings-body">
+                <label htmlFor="reality">REALITY表示名</label>
+                <input id="reality" className="field" value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="REALITYでの名前"/>
+                <button className="btn" disabled={busy||!name.trim()} onClick={saveName}>表示名を保存</button>
+                <div className="mypage-setting-line"><div><strong>REALITY本人確認</strong><p className="muted">状態：{statusLabel}</p></div>{profile?.verification_status!=="verified"?<button className="btn secondary" disabled={busy||!profile?.reality_name||profile?.verification_status==="pending"} onClick={requestVerification}>{profile?.verification_status==="pending"?"申請済み":"本人確認を申請"}</button>:<span className="success">確認済み</span>}</div>
+                <div className="mypage-setting-line"><div><strong>🔔 UR速報</strong><p className="muted">匿名のUR速報を受け取ります。</p></div><button className={urAlertEnabled?"ur-toggle active":"ur-toggle"} onClick={toggleUrAlerts} disabled={busy}>{urAlertEnabled?"ON":"OFF"}</button></div>
+                <button className="btn secondary" onClick={signOut}>ログアウト</button>
+                <p className="muted">Googleメールアドレスは他のユーザーには公開されません。</p>
+              </div>
+            </details>
+          </>;
+        })()}
       </>:view==="gacha"?<>
         <div className="gacha-header">
           <h2>GACHA 🎰</h2>
