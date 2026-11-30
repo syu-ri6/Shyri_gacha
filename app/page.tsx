@@ -492,6 +492,25 @@ function Main(){
     }
   }
 
+  async function downloadPrizeReward(prizeId:string,title:string){
+    if(!supabase)return;
+    const {data,error:e}=await supabase.rpc("shuri_get_collection_v3");
+    if(e){setError(e.message);return;}
+    const item=((data??[]) as CollectionItem[]).find(x=>x.prize_id===prizeId&&x.owned);
+    if(!item){setError("この特典はまだ受け取れません");return;}
+    if(item.download_path){
+      const {data:s,error:se}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.download_path,3600);
+      if(se||!s?.signedUrl){setError("保存用データを開けませんでした");return;}
+      await downloadOwned(s.signedUrl,title+" 壁紙.jpg");
+      return;
+    }
+    if(item.download_url){
+      await downloadOwned(item.download_url,title+" 壁紙.jpg");
+      return;
+    }
+    setError("このカードの配布素材は準備中です");
+  }
+
   function shareResultsToX(){
     if(results.length===0)return;
     const rank:Record<string,number>={N:1,R:2,SR:3,SSR:4,UR:5};
@@ -903,6 +922,7 @@ function Main(){
                 </div>
                 <div className="gacha-reveal-caption">{pendingResults.length===10&&!skipTen?((revealIndex+1)+" / 10"):pendingResults.length>1?"BEST CARD":"GET!"}</div>
                 {pendingResults.length===10&&!skipTen?<button className="gacha-skip-btn" onClick={skipTenReveal}>SKIP</button>:null}
+                {revealCard.rarity==="N"?<button className="btn gacha-reward-save" onClick={(e)=>{e.stopPropagation();downloadPrizeReward(revealCard.prize_id,revealCard.prize_title);}}>📱 壁紙を保存</button>:null}
                 <div className="gacha-close-hint">{pendingResults.length===10?(!skipTen?(revealIndex<9?"タップで次のガチャ":"タップで10枚結果へ"):"タップで10枚結果へ"):"タップで閉じる"}</div>
               </div>:null}
             </div>
@@ -987,7 +1007,7 @@ function Main(){
             </div>
             <div className="collection-modal-actions">
               <button className="btn" disabled={!(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url)} onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url,selectedCollection.prize_title+".png")}>🖼 カードを保存</button>
-              {(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url)?<button className="btn secondary" onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url,selectedCollection.prize_title)}>⬇ 素材を保存</button>:null}
+              {(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url)?<button className="btn secondary" onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url,selectedCollection.prize_title+(selectedCollection.rarity==="N"?" 壁紙.jpg":""))}>{selectedCollection.rarity==="N"?"📱 壁紙を保存":"⬇ 素材を保存"}</button>:null}
             </div>
             <div className="gacha-close-hint">外側をタップして閉じる</div>
           </div>
