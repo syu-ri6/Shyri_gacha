@@ -30,6 +30,8 @@ type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_titl
 type MyTitle={title_id:string;title_name:string;description:string|null;icon:string|null;acquired_at:string;equipped:boolean};
 type MissionItem={mission_id:string;code:string;title:string;description:string|null;trigger_type:string;target_count:number;trigger_value:string|null;progress:number;completed:boolean;claimed:boolean;reward_ticket:number;reward_sp:number;reward_title_name:string|null;reward_title_icon:string|null};
 type PityStatus={event_id:string;threshold:number|null;pulls_since_reset:number;remaining:number|null;enabled:boolean};
+type UrAlert={event_title:string;prize_title:string;rarity:string;drawn_at:string};
+type GachaStats={event_id:string;event_title:string;total_pulls:number;unique_players:number;n_count:number;r_count:number;sr_count:number;ssr_count:number;ur_count:number;duplicate_count:number;total_sp_awarded:number};
 
 function Main(){
   const supabase=getSupabase();
@@ -48,6 +50,10 @@ function Main(){
   const [newTitleQueue,setNewTitleQueue]=useState<MyTitle[]>([]);
   const [missions,setMissions]=useState<MissionItem[]>([]);
   const [pityStatus,setPityStatus]=useState<PityStatus|null>(null);
+  const [urAlertEnabled,setUrAlertEnabled]=useState(true);
+  const [urAlerts,setUrAlerts]=useState<UrAlert[]>([]);
+  const [gachaStats,setGachaStats]=useState<GachaStats[]>([]);
+  const [urToast,setUrToast]=useState<UrAlert|null>(null);
   const [selectedCollection,setSelectedCollection]=useState<CollectionItem|null>(null);
   const [signedAssets,setSignedAssets]=useState<Record<string,{card?:string;download?:string}>>({});
   const [event,setEvent]=useState<GachaEvent|null>(null);
@@ -163,7 +169,38 @@ function Main(){
         else setMissions((data??[]) as MissionItem[]);
       });
     }
+    if(user&&supabase){
+      supabase.rpc("shuri_get_my_ur_alert_setting").then(({data,error})=>{
+        if(error)setError(error.message);else setUrAlertEnabled(Boolean(data));
+      });
+    }
+    if(user&&(view==="home"||view==="gacha"||view==="stats")&&supabase){
+      Promise.all([
+        supabase.rpc("shuri_get_recent_ur_alerts"),
+        supabase.rpc("shuri_get_anonymous_gacha_stats")
+      ]).then(([alerts,stats])=>{
+        if(alerts.error)setError(alerts.error.message);else setUrAlerts((alerts.data??[]) as UrAlert[]);
+        if(stats.error)setError(stats.error.message);else setGachaStats((stats.data??[]) as GachaStats[]);
+      });
+    }
   },[user,view]);
+
+  async function toggleUrAlerts(){
+    if(!supabase||busy)return;
+    const next=!urAlertEnabled;
+    setBusy(true);setError("");
+    const {data,error:e}=await supabase.rpc("shuri_set_my_ur_alert_setting",{new_enabled:next});
+    if(e)setError(e.message);
+    else{
+      setUrAlertEnabled(Boolean(data));
+      if(!data){setUrAlerts([]);setUrToast(null);}
+      else{
+        const res=await supabase.rpc("shuri_get_recent_ur_alerts");
+        if(!res.error)setUrAlerts((res.data??[]) as UrAlert[]);
+      }
+    }
+    setBusy(false);
+  }
 
   async function signIn(){
     if(!supabase)return;
@@ -576,6 +613,7 @@ function Main(){
           <div className="mission-home-status"><strong>{missions.filter(m=>m.completed&&!m.claimed).length}</strong><span>受取可能</span></div>
           <Link className="btn block" href="/?view=missions">ミッションを見る</Link>
         </div>
+        {urAlertEnabled&&urAlerts[0]?<div className="card ur-home-card"><div><div className="eyebrow">UR速報</div><strong>🔔 {urAlerts[0].prize_title}</strong><p className="muted">{urAlerts[0].event_title} · {new Date(urAlerts[0].drawn_at).toLocaleString("ja-JP")}</p></div><Link href="/?view=stats" className="btn secondary">見る</Link></div>:null}
         <div className="hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
       </>:view==="missions"?<>
         <div className="row"><div><div className="eyebrow">MISSIONS</div><h2>⭐ ミッション</h2></div><span className="tag">{missions.filter(m=>m.completed&&!m.claimed).length} 受取可能</span></div>
@@ -597,11 +635,28 @@ function Main(){
             </div>
           })}
         </div>}
+      </>:view==="stats"?<>
+        <div className="row"><div><div className="eyebrow">ANONYMOUS DATA</div><h2>📊 UR速報・統計</h2></div><span className="tag">{urAlertEnabled?"🔔 ON":"🔕 OFF"}</span></div>
+        <div className="card stack">
+          <div className="row"><strong>UR速報</strong><button className={urAlertEnabled?"ur-toggle active":"ur-toggle"} onClick={toggleUrAlerts} disabled={busy}>{urAlertEnabled?"ON":"OFF"}</button></div>
+          <p className="muted">誰が引いたかは表示しません。シークレットURは名前も伏せます。</p>
+          {urAlertEnabled?(urAlerts.length?<div className="ur-alert-list">{urAlerts.map((a,i)=><div className="ur-alert-row" key={a.drawn_at+"-"+i}><span className="ur-alert-icon">UR</span><div><strong>{a.prize_title}</strong><small>{a.event_title} · {new Date(a.drawn_at).toLocaleString("ja-JP")}</small></div></div>)}</div>:<p className="muted">まだUR速報はありません。</p>):<p className="muted">UR速報はOFFです。</p>}
+        </div>
+        <div className="stats-list">
+          {gachaStats.length===0?<div className="card"><p className="muted">まだ集計できるガチャデータがありません。</p></div>:gachaStats.map(s=><div className="card stats-card" key={s.event_id}>
+            <div className="row"><div><div className="eyebrow">EVENT STATS</div><h3>{s.event_title}</h3></div><strong>{s.total_pulls}回</strong></div>
+            <div className="stats-summary"><div><span>総抽選</span><strong>{s.total_pulls}</strong></div><div><span>参加人数</span><strong>{s.unique_players}</strong></div><div><span>重複</span><strong>{s.duplicate_count}</strong></div><div><span>配布SP</span><strong>{s.total_sp_awarded}</strong></div></div>
+            <div className="rarity-stats">
+              {[["N",s.n_count],["R",s.r_count],["SR",s.sr_count],["SSR",s.ssr_count],["UR",s.ur_count]].map(([r,n])=><div key={String(r)}><span className={"rarity-pill rarity-"+String(r).toLowerCase()}>{r}</span><strong>{n}</strong><small>{s.total_pulls?((Number(n)/s.total_pulls)*100).toFixed(1):"0.0"}%</small></div>)}
+            </div>
+          </div>)}
+        </div>
       </>:view==="profile"?<>
         <h2>MY PROFILE 🐰</h2>
         <div className="card stack"><label htmlFor="reality">REALITY表示名</label><input id="reality" className="field" value={name} maxLength={40} onChange={e=>setName(e.target.value)} placeholder="REALITYでの名前"/><button className="btn" disabled={busy||!name.trim()} onClick={saveName}>表示名を保存</button></div>
         <div className="card stack"><h3>REALITY本人確認</h3><p className="muted">状態：{statusLabel}</p>{profile?.verification_status!=="verified"?<><p className="small">「本人確認を申請」を押したら、配信で「申請したよ」と教えてください。</p><button className="btn secondary" disabled={busy||!profile?.reality_name||profile?.verification_status==="pending"} onClick={requestVerification}>{profile?.verification_status==="pending"?"申請済み":"本人確認を申請"}</button></>:<p className="success">本人確認が完了しています！</p>}</div>
         <div className="card stack title-card"><div className="row"><h3>MY TITLES 🏅</h3><span className="muted">{myTitles.length}個</span></div>{myTitles.length===0?<p className="muted">まだ称号を持っていません。</p>:<div className="my-title-list">{myTitles.map(t=><button key={t.title_id} className={t.equipped?"my-title-row equipped":"my-title-row"} disabled={busy} onClick={()=>equipTitle(t.equipped?null:t.title_id)}><span className="my-title-icon">{t.icon||"🏅"}</span><span className="my-title-copy"><strong>{t.title_name}</strong>{t.description?<small>{t.description}</small>:null}</span><span className="my-title-action">{t.equipped?"装備中":"装備する"}</span></button>)}</div>}</div>
+        <div className="card ur-setting-card"><div><strong>🔔 UR速報</strong><p className="muted">誰かがURを引いたとき、匿名で速報を表示します。</p></div><button className={urAlertEnabled?"ur-toggle active":"ur-toggle"} onClick={toggleUrAlerts} disabled={busy}>{urAlertEnabled?"ON":"OFF"}</button></div>
         <button className="btn secondary" onClick={signOut}>ログアウト</button><p className="muted">Googleメールアドレスは他のユーザーには公開されません。</p><Link href="/" className="muted">← ホームへ戻る</Link>
       </>:view==="gacha"?<>
         <div className="gacha-header">
@@ -779,6 +834,7 @@ function Main(){
           </div>)}</div>:null}
       </>:<div className="card"><p className="muted">ページが見つかりません。</p></div>}
     </>}
+    {urToast&&!animating?<button className="ur-toast" onClick={()=>{setUrToast(null);window.location.href="/?view=stats"}}><span>🔔 UR速報</span><strong>{urToast.prize_title}</strong></button>:null}
     {newTitle&&!animating?<div className="title-unlock-overlay" onClick={closeNewTitle}>
       <div className="title-unlock-backdrop"/>
       <div className="title-unlock-card" onClick={e=>e.stopPropagation()}>
