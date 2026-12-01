@@ -42,6 +42,16 @@ function pickURCardArt(){return UR_CARD_ARTS[Math.floor(Math.random()*UR_CARD_AR
 function pickSSRCardArt(){return SSR_CARD_ARTS[Math.floor(Math.random()*SSR_CARD_ARTS.length)];}
 function pickRCardArt(){return R_CARD_ARTS[Math.floor(Math.random()*R_CARD_ARTS.length)];}
 function pickSrCardArt(){return SR_CARD_ARTS[Math.floor(Math.random()*SR_CARD_ARTS.length)];}
+const N_WALLPAPERS:Record<string,string>={
+  "N CARD 01":"/cards/n-01.jpg",
+  "N CARD 02":"/cards/n-02.jpg",
+  "N CARD 03":"/cards/n-03.jpg",
+  "N CARD 04":"/cards/n-04.jpg",
+  "N CARD 05":"/cards/n-05.jpg",
+  "N CARD 06":"/cards/n-06.jpg",
+  "N CARD 07":"/cards/n-07.jpg"
+};
+
 
 function Main(){
   const supabase=getSupabase();
@@ -149,7 +159,9 @@ function Main(){
             const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,3600);
             if(s?.signedUrl)urls.card=s.signedUrl;
           }
-          if(item.download_path){
+          const nWallpaper=item.rarity==="N"?N_WALLPAPERS[item.prize_title]:undefined;
+          if(nWallpaper)urls.download=nWallpaper;
+          else if(item.download_path){
             const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.download_path,3600);
             if(s?.signedUrl)urls.download=s.signedUrl;
           }
@@ -196,7 +208,9 @@ function Main(){
               const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,3600);
               if(s?.signedUrl)urls.card=s.signedUrl;
             }
-            if(item.download_path){
+            const nWallpaper=item.rarity==="N"?N_WALLPAPERS[item.prize_title]:undefined;
+            if(nWallpaper)urls.download=nWallpaper;
+            else if(item.download_path){
               const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.download_path,3600);
               if(s?.signedUrl)urls.download=s.signedUrl;
             }
@@ -535,6 +549,8 @@ function Main(){
     if(e){setError(e.message);return;}
     const item=((data??[]) as CollectionItem[]).find(x=>x.prize_id===prizeId&&x.owned);
     if(!item){setError("この特典はまだ受け取れません");return;}
+    const nWallpaper=item.rarity==="N"?N_WALLPAPERS[item.prize_title]:undefined;
+    if(nWallpaper){await downloadOwned(nWallpaper,title+" 壁紙.jpg");return;}
     if(item.download_path){
       const {data:s,error:se}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.download_path,3600);
       if(se||!s?.signedUrl){setError("保存用データを開けませんでした");return;}
