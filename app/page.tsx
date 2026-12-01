@@ -34,7 +34,9 @@ type UrAlert={event_title:string;prize_title:string;rarity:string;drawn_at:strin
 type GachaStats={event_id:string;event_title:string;total_pulls:number;unique_players:number;n_count:number;r_count:number;sr_count:number;ssr_count:number;ur_count:number;duplicate_count:number;total_sp_awarded:number};
 type RecentDraw={prize_id:string;prize_title:string;rarity:string;is_duplicate:boolean;sp_awarded:number;drawn_at:string;card_image_url:string|null;card_image_path:string|null};
 
+const R_CARD_ARTS=["/cards/r-09.jpg","/cards/r-10.jpg","/cards/r-13-outing.jpg","/cards/r-13-walk.jpg"];
 const SR_CARD_ARTS=["/cards/sr-14.jpg","/cards/sr-15.jpg","/cards/sr-16.jpg","/cards/sr-17.jpg","/cards/sr-18.jpg"];
+function pickRCardArt(){return R_CARD_ARTS[Math.floor(Math.random()*R_CARD_ARTS.length)];}
 function pickSrCardArt(){return SR_CARD_ARTS[Math.floor(Math.random()*SR_CARD_ARTS.length)];}
 
 function Main(){
@@ -135,7 +137,8 @@ function Main(){
         setCollection(items);
         const entries=await Promise.all(items.filter(item=>item.owned).map(async item=>{
           const urls:{card?:string;download?:string}={};
-          if(item.rarity==="SR")urls.card=pickSrCardArt();
+          if(item.rarity==="R")urls.card=pickRCardArt();
+          else if(item.rarity==="SR")urls.card=pickSrCardArt();
           else if(item.card_image_path){
             const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,3600);
             if(s?.signedUrl)urls.card=s.signedUrl;
@@ -179,7 +182,8 @@ function Main(){
           setCollection(items);
           const entries=await Promise.all(items.filter(item=>item.owned).map(async item=>{
             const urls:{card?:string;download?:string}={};
-            if(item.rarity==="SR")urls.card=pickSrCardArt();
+            if(item.rarity==="R")urls.card=pickRCardArt();
+          else if(item.rarity==="SR")urls.card=pickSrCardArt();
             else if(item.card_image_path){
               const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,3600);
               if(s?.signedUrl)urls.card=s.signedUrl;
@@ -209,7 +213,8 @@ function Main(){
           setRecentDraws(rows);
           const assets:Record<string,string>={};
           await Promise.all(rows.map(async x=>{
-            if(x.rarity==="SR")assets[x.prize_id]=pickSrCardArt();
+            if(x.rarity==="R")assets[x.prize_id]=pickRCardArt();
+            else if(x.rarity==="SR")assets[x.prize_id]=pickSrCardArt();
             else if(x.card_image_path){
               const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(x.card_image_path,3600);
               if(s?.signedUrl)assets[x.prize_id]=s.signedUrl;
@@ -364,6 +369,10 @@ function Main(){
       const owned=((collectionData??[]) as CollectionItem[]);
       const assets:Record<string,string>={};
       await Promise.all(rows.map(async row=>{
+        if(row.rarity==="R"){
+          assets[row.draw_id]=pickRCardArt();
+          return;
+        }
         if(row.rarity==="SR"){
           assets[row.draw_id]=pickSrCardArt();
           return;
@@ -549,7 +558,7 @@ function Main(){
     const byPrize=Object.fromEntries(owned.map(x=>[x.prize_id,x]));
     const signed:Record<string,string>={};
     await Promise.all(cards.map(async card=>{
-      if(card.rarity==="SR")return;
+      if(card.rarity==="R"||card.rarity==="SR")return;
       const item=byPrize[card.prize_id];
       if(item?.card_image_path){
         const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,600);
@@ -603,7 +612,7 @@ function Main(){
       ctx.roundRect(x,y,cardW,cardH,18);
       ctx.fill();ctx.stroke();ctx.clip();
 
-      const src=card.rarity==="SR"?(drawCardAssets[card.draw_id]||signed[card.prize_id]):signed[card.prize_id];
+      const src=(card.rarity==="R"||card.rarity==="SR")?(drawCardAssets[card.draw_id]||signed[card.prize_id]):signed[card.prize_id];
       if(src){
         try{
           const img=await loadImage(src);
@@ -1017,7 +1026,7 @@ function Main(){
               </div>
             </div>
             <div className="collection-modal-actions">
-              <button className="btn" disabled={!(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url)} onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url,selectedCollection.prize_title+(selectedCollection.rarity==="SR"?".jpg":".png"))}>🖼 カードを保存</button>
+              <button className="btn" disabled={!(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url)} onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url,selectedCollection.prize_title+((selectedCollection.rarity==="R"||selectedCollection.rarity==="SR")?".jpg":".png"))}>🖼 カードを保存</button>
               {(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url)?<button className="btn secondary" onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url,selectedCollection.prize_title+(selectedCollection.rarity==="N"?" 壁紙.jpg":""))}>{selectedCollection.rarity==="N"?"📱 壁紙を保存":"⬇ 素材を保存"}</button>:null}
             </div>
             <div className="gacha-close-hint">外側をタップして閉じる</div>
