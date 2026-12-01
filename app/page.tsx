@@ -35,7 +35,7 @@ type GachaStats={event_id:string;event_title:string;total_pulls:number;unique_pl
 type RecentDraw={prize_id:string;prize_title:string;rarity:string;is_duplicate:boolean;sp_awarded:number;drawn_at:string;card_image_url:string|null;card_image_path:string|null};
 
 const R_CARD_ARTS=["/cards/r-09.jpg","/cards/r-10.jpg","/cards/r-13-outing.jpg","/cards/r-13-walk.jpg"];
-const SSR_CARD_ARTS=["/cards/ssr-19.jpg","/cards/ssr-20.jpg","/cards/ssr-21.jpg","/cards/ssr-22.jpg"];
+const SSR_CARD_ARTS=["/cards/ssr-19.jpg","/cards/ssr-20.jpg","/cards/ssr-21.jpg","/cards/ssr-21-clock.jpg","/cards/ssr-22.jpg"];
 const SR_CARD_ARTS=["/cards/sr-14.jpg","/cards/sr-15.jpg","/cards/sr-16.jpg","/cards/sr-17.jpg","/cards/sr-18.jpg"];
 function pickSSRCardArt(){return SSR_CARD_ARTS[Math.floor(Math.random()*SSR_CARD_ARTS.length)];}
 function pickRCardArt(){return R_CARD_ARTS[Math.floor(Math.random()*R_CARD_ARTS.length)];}
