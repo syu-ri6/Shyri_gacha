@@ -994,11 +994,11 @@ function Main(){
             {totalCount===0?<div className="card"><p className="muted">まだ図鑑データがありません。</p></div>:["N","R","SR","SSR","UR"].map(rarityName=>{
               const items=visible.filter(x=>x.rarity===rarityName);
               if(items.length===0)return null;
-              const rarityOwned=items.filter(x=>x.owned).length;
+              const rarityCopies=items.reduce((sum,x)=>sum+(x.owned?Number(x.obtained_count)||0:0),0);
               return <div className="collection-rarity-section" key={rarityName}>
                 <div className="collection-rarity-head">
                   <span className={"rarity-pill rarity-"+rarityName.toLowerCase()}>{rarityName}</span>
-                  <span className="muted">{rarityOwned} / {items.length}</span>
+                  <span className="muted">所持 {rarityCopies}枚</span>
                 </div>
                 <div className="collection-grid">
                   {items.map(x=>x.owned?
