@@ -151,7 +151,9 @@ function Main(){
         setCollection(items);
         const entries=await Promise.all(items.filter(item=>item.owned).map(async item=>{
           const urls:{card?:string;download?:string}={};
-          if(item.rarity==="R")urls.card=pickRCardArt();
+          const nWallpaper=item.rarity==="N"?N_WALLPAPERS[item.prize_title]:undefined;
+          if(nWallpaper)urls.card=nWallpaper;
+          else if(item.rarity==="R")urls.card=pickRCardArt();
           else if(item.rarity==="SR")urls.card=pickSrCardArt();
           else if(item.rarity==="SSR")urls.card=pickSSRCardArt();
           else if(item.rarity==="UR")urls.card=pickURCardArt();
@@ -159,7 +161,6 @@ function Main(){
             const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,3600);
             if(s?.signedUrl)urls.card=s.signedUrl;
           }
-          const nWallpaper=item.rarity==="N"?N_WALLPAPERS[item.prize_title]:undefined;
           if(nWallpaper)urls.download=nWallpaper;
           else if(item.download_path){
             const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.download_path,3600);
