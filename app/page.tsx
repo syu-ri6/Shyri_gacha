@@ -19,6 +19,7 @@ type DrawResult={
   rarity:string;is_secret:boolean;is_duplicate:boolean;sp_awarded:number;
   remaining_balance:number;remaining_sp:number;
 };
+function drawAssetKey(row:Pick<DrawResult,"draw_id"|"result_position">){return row.draw_id+":"+row.result_position;}
 type CollectionItem={
   event_id:string;event_title:string;event_status:string;prize_id:string;prize_title:string;
   rarity:string;is_secret:boolean;owned:boolean;obtained_count:number;first_obtained_at:string|null;
@@ -395,27 +396,27 @@ function Main(){
       const assets:Record<string,string>={};
       await Promise.all(rows.map(async row=>{
         if(row.rarity==="R"){
-          assets[row.draw_id]=pickRCardArt();
+          assets[drawAssetKey(row)]=pickRCardArt();
           return;
         }
         if(row.rarity==="SR"){
-          assets[row.draw_id]=pickSrCardArt();
+          assets[drawAssetKey(row)]=pickSrCardArt();
           return;
         }
         if(row.rarity==="SSR"){
-          assets[row.draw_id]=pickSSRCardArt();
+          assets[drawAssetKey(row)]=pickSSRCardArt();
           return;
         }
         if(row.rarity==="UR"){
-          assets[row.draw_id]=pickURCardArt();
+          assets[drawAssetKey(row)]=pickURCardArt();
           return;
         }
         const item=owned.find(x=>x.prize_id===row.prize_id);
         if(item?.card_image_path){
           const {data:s}=await supabase.storage.from("shuri-gacha-assets").createSignedUrl(item.card_image_path,1800);
-          if(s?.signedUrl)assets[row.draw_id]=s.signedUrl;
+          if(s?.signedUrl)assets[drawAssetKey(row)]=s.signedUrl;
         }else if(item?.card_image_url){
-          assets[row.draw_id]=item.card_image_url;
+          assets[drawAssetKey(row)]=item.card_image_url;
         }
       }));
       setDrawCardAssets(assets);
@@ -647,7 +648,7 @@ function Main(){
       ctx.roundRect(x,y,cardW,cardH,18);
       ctx.fill();ctx.stroke();ctx.clip();
 
-      const src=(card.rarity==="R"||card.rarity==="SR"||card.rarity==="SSR"||card.rarity==="UR")?(drawCardAssets[card.draw_id]||signed[card.prize_id]):signed[card.prize_id];
+      const src=(card.rarity==="R"||card.rarity==="SR"||card.rarity==="SSR"||card.rarity==="UR")?(drawCardAssets[drawAssetKey(card)]||signed[card.prize_id]):signed[card.prize_id];
       if(src){
         try{
           const img=await loadImage(src);
@@ -948,7 +949,7 @@ function Main(){
                   {pendingResults.map((r,i)=><div className={"ten-result-card ten-strip-card rarity-"+r.rarity.toLowerCase()} key={r.result_position}>
                     {!r.is_duplicate?<span className="ten-new-label">NEW</span>:null}
                     <span className="ten-card-number">{i+1}</span>
-                    <div className="ten-card-art ten-strip-art">{drawCardAssets[r.draw_id]?<img src={drawCardAssets[r.draw_id]} alt={r.prize_title}/>:<span>🐰</span>}</div>
+                    <div className="ten-card-art ten-strip-art">{drawCardAssets[drawAssetKey(r)]?<img src={drawCardAssets[r.draw_id]} alt={r.prize_title}/>:<span>🐰</span>}</div>
                     <div className="ten-strip-gradient"/>
                     <div className="ten-strip-info">
                       <strong>{r.prize_title}</strong>
@@ -969,7 +970,7 @@ function Main(){
                 <div className={"gacha-prize-card rarity-"+revealCard.rarity.toLowerCase()}>
                   <div className="gacha-card-shine"/>
                   <div className="gacha-card-rarity">{revealCard.rarity}</div>
-                  <div className="gacha-card-art">{drawCardAssets[revealCard.draw_id]?<img src={drawCardAssets[revealCard.draw_id]} alt={revealCard.prize_title}/>:<span>🐰</span>}</div>
+                  <div className="gacha-card-art">{drawCardAssets[drawAssetKey(revealCard)]?<img src={drawCardAssets[revealCard.draw_id]} alt={revealCard.prize_title}/>:<span>🐰</span>}</div>
                   <div className="gacha-card-title">{revealCard.prize_title}</div>
                   <div className={revealCard.is_duplicate?"dupe-badge":"new-badge"}>
                     {revealCard.is_duplicate?"重複 +"+revealCard.sp_awarded+" SP":"NEW!"}
