@@ -993,8 +993,13 @@ function Main(){
         {(()=>{
           const events=[...new Map(collection.map(x=>[x.event_id,x.event_title])).entries()];
           const visible=collectionEvent==="all"?collection:collection.filter(x=>x.event_id===collectionEvent);
+          const expectedByRarity:Record<string,number>={N:7,R:4,SR:5,SSR:5,UR:2};
+          const missingByRarity=collectionEvent==="all"&&collection.length>0?Object.fromEntries(
+            Object.entries(expectedByRarity).map(([rarity,count])=>[rarity,Math.max(0,count-visible.filter(x=>x.rarity===rarity).length)])
+          ):{} as Record<string,number>;
+          const missingTotal=Object.values(missingByRarity).reduce((sum,count)=>sum+count,0);
           const ownedCount=visible.filter(x=>x.owned).length;
-          const totalCount=visible.length;
+          const totalCount=visible.length+missingTotal;
           const pct=totalCount?Math.round((ownedCount/totalCount)*100):0;
           return <>
             <div className="row"><div><div className="eyebrow">COLLECTION BOOK</div><h2>COLLECTION 🎴</h2></div><strong>{ownedCount} / {totalCount}</strong></div>
@@ -1007,9 +1012,10 @@ function Main(){
               {events.map(([id,title])=><button key={id} className={collectionEvent===id?"collection-event-tab active":"collection-event-tab"} onClick={()=>setCollectionEvent(id)}>{title}</button>)}
             </div>
 
-            {totalCount===0?<div className="card"><p className="muted">まだ図鑑データがありません。</p></div>:["N","R","SR","SSR","UR"].map(rarityName=>{
+            {collection.length===0?<div className="card"><p className="muted">まだ図鑑データがありません。</p></div>:["N","R","SR","SSR","UR"].map(rarityName=>{
               const items=visible.filter(x=>x.rarity===rarityName);
-              if(items.length===0)return null;
+              const missingCount=missingByRarity[rarityName]||0;
+              if(items.length===0&&missingCount===0)return null;
               const rarityCopies=items.reduce((sum,x)=>sum+(x.owned?Number(x.obtained_count)||0:0),0);
               return <div className="collection-rarity-section" key={rarityName}>
                 <div className="collection-rarity-head">
@@ -1032,6 +1038,12 @@ function Main(){
                       <span className="muted">未所持</span>
                     </div>
                   )}
+                  {Array.from({length:missingCount},(_,index)=><div className={"collection-card collection-thumb locked rarity-"+rarityName.toLowerCase()} key={"locked-"+rarityName+"-"+index}>
+                    <span className="rarity">{rarityName}</span>
+                    <div className="collection-card-art collection-lock-art"><span>🔒</span></div>
+                    <strong>？？？</strong>
+                    <span className="muted">未所持</span>
+                  </div>)}
                 </div>
               </div>
             })}
