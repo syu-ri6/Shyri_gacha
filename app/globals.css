@@ -423,3 +423,22 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
   .gacha-prize-card .gacha-card-art:has(img){width:min(64vw,250px);height:auto;aspect-ratio:3/4;border-radius:12px;flex:none}
   .gacha-prize-card .gacha-card-art img{width:100%;height:100%;object-fit:contain}
 }
+
+
+/* Ticket distribution: name grid and explicit confirmation */
+.ticket-user-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.ticket-user-choice{min-width:0;min-height:66px;padding:11px 12px;border:1px solid #493555;border-radius:15px;background:#21162f;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:5px;cursor:pointer}
+.ticket-user-choice strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.ticket-user-choice span{font-size:11px;color:#b8a9c7}
+.ticket-user-choice.selected{border-color:#f5b4e4;background:linear-gradient(145deg,#482b51,#2d1b3d);box-shadow:0 0 0 2px #f5b4e455}
+.ticket-selected-panel{margin-top:12px}
+.ticket-selected-panel h3{margin:4px 0 14px}
+.ticket-choice-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.ticket-choice-presets .btn{padding:10px 4px}
+.ticket-keyboard-input{grid-template-columns:110px 1fr;margin-top:8px}
+.ticket-confirm-box{margin-top:14px;padding:13px;border:1px solid #694c75;border-radius:15px;background:#160f20}
+.ticket-confirm-box p{margin:0 0 12px;line-height:1.6}
+.ticket-confirm-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px}
+.ticket-selected-empty{margin-top:12px}
+@media(max-width:700px){.ticket-user-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ticket-user-choice{min-height:60px;padding:9px}.ticket-user-choice strong{font-size:12px}.ticket-user-choice span{font-size:10px}.ticket-keyboard-input{grid-template-columns:92px 1fr}.ticket-choice-presets{gap:6px}}
+@media(max-width:380px){.ticket-user-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ticket-confirm-actions{grid-template-columns:1fr 1.3fr}}
