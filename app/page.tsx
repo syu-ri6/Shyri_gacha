@@ -52,7 +52,15 @@ const N_WALLPAPERS:Record<string,string>={
   "N CARD 06":"/cards/n-06.jpg",
   "N CARD 07":"/cards/n-07.jpg"
 };
-
+const N_CARD_ARTS:Record<string,string>={
+  "N CARD 01":"/cards/n-01-card.jpg",
+  "N CARD 02":"/cards/n-02-card.jpg",
+  "N CARD 03":"/cards/n-03-card.jpg",
+  "N CARD 04":"/cards/n-04-card.jpg",
+  "N CARD 05":"/cards/n-05-card.jpg",
+  "N CARD 06":"/cards/n-06-card.jpg",
+  "N CARD 07":"/cards/n-07-card.jpg"
+};
 
 function Main(){
   const supabase=getSupabase();
@@ -153,7 +161,7 @@ function Main(){
         const entries=await Promise.all(items.filter(item=>item.owned).map(async item=>{
           const urls:{card?:string;download?:string}={};
           const nWallpaper=item.rarity==="N"?N_WALLPAPERS[item.prize_title]:undefined;
-          if(nWallpaper)urls.card=nWallpaper;
+          if(nWallpaper)urls.card=N_CARD_ARTS[item.prize_title];
           else if(item.rarity==="R")urls.card=pickRCardArt();
           else if(item.rarity==="SR")urls.card=pickSrCardArt();
           else if(item.rarity==="SSR")urls.card=pickSSRCardArt();
@@ -237,7 +245,8 @@ function Main(){
           setRecentDraws(rows);
           const assets:Record<string,string>={};
           await Promise.all(rows.map(async x=>{
-            if(x.rarity==="R")assets[x.prize_id]=pickRCardArt();
+            if(x.rarity==="N"&&N_CARD_ARTS[x.prize_title])assets[x.prize_id]=N_CARD_ARTS[x.prize_title];
+            else if(x.rarity==="R")assets[x.prize_id]=pickRCardArt();
             else if(x.rarity==="SR")assets[x.prize_id]=pickSrCardArt();
             else if(x.rarity==="SSR")assets[x.prize_id]=pickSSRCardArt();
             else if(x.rarity==="UR")assets[x.prize_id]=pickURCardArt();
@@ -395,6 +404,10 @@ function Main(){
       const owned=((collectionData??[]) as CollectionItem[]);
       const assets:Record<string,string>={};
       await Promise.all(rows.map(async row=>{
+        if(row.rarity==="N"&&N_CARD_ARTS[row.prize_title]){
+          assets[drawAssetKey(row)]=N_CARD_ARTS[row.prize_title];
+          return;
+        }
         if(row.rarity==="R"){
           assets[drawAssetKey(row)]=pickRCardArt();
           return;
