@@ -992,7 +992,8 @@ function Main(){
       </>:view==="collection"?<>
         {(()=>{
           const events=[...new Map(collection.map(x=>[x.event_id,x.event_title])).entries()];
-          const visible=collectionEvent==="all"?collection:collection.filter(x=>x.event_id===collectionEvent);
+          const visibleRaw=collectionEvent==="all"?collection:collection.filter(x=>x.event_id===collectionEvent);
+          const visible=collectionEvent==="all"?visibleRaw.filter(x=>x.rarity!=="N"||/^N CARD 0[1-7]$/.test(x.prize_title)):visibleRaw;
           const expectedByRarity:Record<string,number>={N:7,R:4,SR:5,SSR:5,UR:2};
           const missingByRarity=collectionEvent==="all"&&collection.length>0?Object.fromEntries(
             Object.entries(expectedByRarity).map(([rarity,count])=>[rarity,Math.max(0,count-visible.filter(x=>x.rarity===rarity).length)])
