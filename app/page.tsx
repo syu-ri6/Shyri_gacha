@@ -962,7 +962,7 @@ function Main(){
                   {pendingResults.map((r,i)=><div className={"ten-result-card ten-strip-card rarity-"+r.rarity.toLowerCase()} key={r.result_position}>
                     {!r.is_duplicate?<span className="ten-new-label">NEW</span>:null}
                     <span className="ten-card-number">{i+1}</span>
-                    <div className="ten-card-art ten-strip-art">{drawCardAssets[drawAssetKey(r)]?<img src={drawCardAssets[drawAssetKey(r)]} alt={r.prize_title}/>:<span>🐰</span>}</div>
+                    <div className="ten-card-art ten-strip-art">{(drawCardAssets[drawAssetKey(r)]||(r.rarity==="N"?N_CARD_ARTS[r.prize_title]:undefined))?<img src={drawCardAssets[drawAssetKey(r)]||(r.rarity==="N"?N_CARD_ARTS[r.prize_title]:undefined)} alt={r.prize_title}/>:<span>🐰</span>}</div>
                     <div className="ten-strip-gradient"/>
                     <div className="ten-strip-info">
                       <strong>{r.prize_title}</strong>
@@ -983,7 +983,7 @@ function Main(){
                 <div className={"gacha-prize-card rarity-"+revealCard.rarity.toLowerCase()}>
                   <div className="gacha-card-shine"/>
                   <div className="gacha-card-rarity">{revealCard.rarity}</div>
-                  <div className="gacha-card-art">{drawCardAssets[drawAssetKey(revealCard)]?<img src={drawCardAssets[drawAssetKey(revealCard)]} alt={revealCard.prize_title}/>:<span>🐰</span>}</div>
+                  <div className="gacha-card-art">{(drawCardAssets[drawAssetKey(revealCard)]||(revealCard.rarity==="N"?N_CARD_ARTS[revealCard.prize_title]:undefined))?<img src={drawCardAssets[drawAssetKey(revealCard)]||(revealCard.rarity==="N"?N_CARD_ARTS[revealCard.prize_title]:undefined)} alt={revealCard.prize_title}/>:<span>🐰</span>}</div>
                   <div className="gacha-card-title">{revealCard.prize_title}</div>
                   <div className={revealCard.is_duplicate?"dupe-badge":"new-badge"}>
                     {revealCard.is_duplicate?"重複 +"+revealCard.sp_awarded+" SP":"NEW!"}
