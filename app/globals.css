@@ -442,3 +442,17 @@ radial-gradient(circle at 50% 32%,#ffffff55,#d7a8e022 34%,transparent 58%);font-
 .ticket-selected-empty{margin-top:12px}
 @media(max-width:700px){.ticket-user-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ticket-user-choice{min-height:60px;padding:9px}.ticket-user-choice strong{font-size:12px}.ticket-user-choice span{font-size:10px}.ticket-keyboard-input{grid-template-columns:92px 1fr}.ticket-choice-presets{gap:6px}}
 @media(max-width:380px){.ticket-user-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ticket-confirm-actions{grid-template-columns:1fr 1.3fr}}
+
+
+/* Keep the full reveal card and its actions inside the mobile viewport. */
+@media(max-width:640px){
+  .gacha-overlay{overflow-y:auto;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .gacha-reveal-wrap{min-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:auto;max-height:none;gap:clamp(5px,1vh,10px);padding:8px 0;overflow:visible}
+  .gacha-burst{font-size:clamp(17px,4vh,26px);line-height:1}
+  .gacha-prize-card{width:min(82vw,340px);height:auto;aspect-ratio:auto;max-height:56dvh;padding:8px;gap:6px;border-radius:18px}
+  .gacha-prize-card .gacha-card-art:has(img){width:auto;height:min(40dvh,340px);aspect-ratio:3/4;max-width:100%;border-radius:10px;flex:none}
+  .gacha-card-rarity{font-size:12px;letter-spacing:2px}
+  .gacha-card-title{font-size:clamp(16px,4.5vw,22px);line-height:1.15}
+  .gacha-reveal-caption{font-size:12px}
+  .gacha-reward-save{padding:10px 16px;font-size:14px}
+}
