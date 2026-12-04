@@ -800,3 +800,9 @@ body{
 .menu-drawer a span{color:#e9a9df;font-size:22px}
 .home-login-status{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0;padding:11px 14px;border:1px solid #ffffff15;border-radius:14px;background:#ffffff06;color:#e6d8ec;font-size:13px}
 .home-login-status small{color:#c3aecf;font-size:11px;text-align:right}
+
+.admin-page{gap:14px}.admin-hero{align-items:center;padding:20px;background:radial-gradient(circle at 90% 10%,#a54d9230,transparent 38%),linear-gradient(145deg,#30203e,#1a1126)}
+.admin-page-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px}.admin-page-nav a{min-height:68px;border-radius:14px;display:grid;align-content:center;justify-items:center;gap:4px}.admin-page-nav a span{font-size:22px}.admin-page-nav a small{font-size:11px}
+.admin-notifications{padding:16px;border:1px solid #654676;border-radius:18px;background:linear-gradient(135deg,#2d1c39,#1b1228)}.admin-notifications h3{margin:4px 0 10px}.admin-notice-list{display:grid;gap:8px}.admin-notice-list>*{margin:0;padding:11px 12px;border-radius:12px;background:#ffffff08;color:#eadced;font-size:13px}.admin-notice-list a{display:flex;flex-wrap:wrap;gap:4px}.admin-notice-list a span{margin-left:auto;color:#f1b0df;font-weight:800}
+.admin-summary-grid{gap:10px}.admin-summary-card{min-width:0;padding:16px;border-radius:16px}.admin-menu-grid{gap:10px}.admin-menu-card{padding:16px;border-radius:17px}
+@media(max-width:380px){.admin-page-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:7px}.admin-page-nav a small{font-size:9px}}
