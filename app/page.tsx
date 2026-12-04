@@ -786,7 +786,7 @@ function Main(){
         <div className="eyebrow">WELCOME BACK</div>{myTitles.find(t=>t.equipped)?<div className="equipped-title-badge">{myTitles.find(t=>t.equipped)?.icon||"🏅"} {myTitles.find(t=>t.equipped)?.title_name}</div>:null}<h2>{profile?.reality_name||"しゅりなー"} さん 🐰</h2>
         <div className="hero home-feature-hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
         <div className="grid"><div className="stat"><div className="muted">🎟 SHURI TICKET</div><strong>{ticketBalance}</strong><span className="small"> 枚</span></div><div className="stat"><div className="muted">✨ SHURI POINT</div><strong>{spBalance}</strong><span className="small"> SP</span></div></div>
-        <div className="card stack"><strong>✅ Googleログイン済み</strong><p className="muted">本人確認：{statusLabel}</p><Link className="btn" href="/?view=profile">REALITY名・本人確認へ</Link></div>
+        <Link className="home-login-status" href="/?view=profile"><span>✅ Googleログイン済み</span><small>本人確認：{statusLabel}　›</small></Link>
         <div className="card mission-home-card">
           <div><div className="eyebrow">MISSIONS</div><h3>⭐ ミッション</h3><p className="muted">進捗をためて、チケット・SP・称号をGET。</p></div>
           <div className="mission-home-status"><strong>{missions.filter(m=>m.completed&&!m.claimed).length}</strong><span>受取可能</span></div>
