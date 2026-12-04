@@ -43,11 +43,11 @@ export default function Admin(){
 
   return <AppShell>
     <div className="admin-page">
-      <div className="admin-hero"><div><div className="eyebrow">SHURI GACHA CONTROL</div><h2>🔐 管理者画面</h2><p className="muted">やりたい作業を選んで管理。</p></div><Link href="/" className="admin-home-link">ホームへ</Link></div>
+      <div className="admin-hero"><div><div className="eyebrow">SHURI GACHA CONTROL</div><h2>管理ホーム</h2><p className="muted">運営状況と対応が必要なお知らせを確認できます。</p></div><Link href="/" className="admin-home-link">ユーザー画面へ</Link></div>
       <AdminNav/>
       {error?<p className="notice danger">{error}</p>:null}
       {loading?<p>読み込み中...</p>:<>
-        <div className="admin-summary-grid">
+        <section className="admin-notifications"><div><div className="eyebrow">NOTIFICATIONS</div><h3>お知らせ</h3></div><div className="admin-notice-list">{pending>0?<Link href="/admin/verification">🟡 本人確認が<strong>{pending}件</strong> 承認待ちです <span>確認する ›</span></Link>:<p>✅ 承認待ちの本人確認はありません</p>}{activeTitle?<p>🎰 開催中のイベント：<strong>{activeTitle}</strong></p>:<Link href="/admin/events">⚪ 開催中のイベントがありません <span>イベントを設定 ›</span></Link>}</div></section><div className="admin-summary-grid">
           <div className="admin-summary-card"><span>開催中</span><strong>{activeTitle?"1":"0"}</strong><small>{activeTitle||"イベントなし"}</small></div>
           <div className="admin-summary-card"><span>承認待ち</span><strong>{pending}</strong><small>本人確認</small></div>
           <div className="admin-summary-card"><span>確認済み</span><strong>{verified}</strong><small>ユーザー</small></div>
