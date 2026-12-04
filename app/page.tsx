@@ -1092,7 +1092,7 @@ function Main(){
               <button className="btn" disabled={!(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url)} onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url,selectedCollection.prize_title+((selectedCollection.rarity==="R"||selectedCollection.rarity==="SR"||selectedCollection.rarity==="SSR"||selectedCollection.rarity==="UR")?".jpg":".png"))}>🖼 カードを保存</button>
               {(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url)?<button className="btn secondary" onClick={()=>downloadOwned(signedAssets[selectedCollection.prize_id]?.download||selectedCollection.download_url,selectedCollection.prize_title+(selectedCollection.rarity==="N"?" 壁紙.jpg":""))}>{selectedCollection.rarity==="N"?"📱 壁紙を保存":"⬇ 素材を保存"}</button>:null}
             </div>
-            <div className="gacha-close-hint">外側をタップして閉じる</div>
+            <div className="gacha-close-hint">×</div>
           </div>
         </div>:null}
       </>:view==="shop"?<>
