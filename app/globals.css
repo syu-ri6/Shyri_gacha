@@ -787,3 +787,16 @@ body{
 .result-panel .result-card{padding:3px;gap:0;border-radius:9px;background:transparent;border:0;box-shadow:none;min-width:0}
 .result-panel .result-card>*:not(.result-card-image){display:none!important}
 .result-panel .result-card-image{width:100%;aspect-ratio:3/4;object-fit:cover;margin:0;border-radius:6px}
+
+/* Header utility menu and compact account indicator. */
+.top{position:relative;display:grid;grid-template-columns:42px 1fr 42px;gap:8px}
+.top .brand{justify-self:start}
+.menu-trigger,.top-bell{width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffff1c;border-radius:50%;background:#ffffff09;color:#f5d9f5}
+.menu-scrim{position:fixed;inset:0;z-index:19;border:0;background:#08040bb8;backdrop-filter:blur(3px)}
+.menu-drawer{position:fixed;z-index:20;top:16px;left:max(12px,calc((100vw - 550px)/2 + 12px));width:min(300px,82vw);padding:20px;border:1px solid #704a7d;border-radius:22px;background:linear-gradient(155deg,#30203d,#160e21);box-shadow:0 24px 70px #0009}
+.menu-drawer .eyebrow{margin-bottom:12px}
+.menu-drawer a{display:flex;justify-content:space-between;align-items:center;padding:14px 4px;border-bottom:1px solid #ffffff12;font-weight:750}
+.menu-drawer a:last-child{border-bottom:0}
+.menu-drawer a span{color:#e9a9df;font-size:22px}
+.home-login-status{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0;padding:11px 14px;border:1px solid #ffffff15;border-radius:14px;background:#ffffff06;color:#e6d8ec;font-size:13px}
+.home-login-status small{color:#c3aecf;font-size:11px;text-align:right}
