@@ -730,3 +730,45 @@ body{
 @media(prefers-reduced-motion:reduce){
   .gacha-rays,.gacha-stage:after{animation-duration:40s}
 }
+
+
+/* Generated key visual and premium gacha artwork integration */
+.home-feature-hero{
+  min-height:268px;padding:24px 20px 22px;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:flex-end;gap:4px;overflow:hidden;
+  border:1px solid rgba(255,231,213,.38);border-radius:27px;
+  background-image:
+    linear-gradient(90deg,rgba(28,13,38,.92) 0%,rgba(35,15,43,.76) 36%,rgba(35,15,43,.08) 100%),
+    linear-gradient(0deg,rgba(24,10,32,.78) 0%,transparent 68%),
+    url("/assets/shuri-home-keyvisual.webp");
+  background-size:cover;background-position:58% center;
+  box-shadow:0 22px 50px rgba(7,2,12,.4),inset 0 1px rgba(255,255,255,.3);
+}
+.home-feature-hero:after{content:none}
+.home-feature-hero .eyebrow{color:#ffe8d2;text-shadow:0 1px 8px #2d1238}
+.home-feature-hero h1{
+  margin:8px 0 4px;font-size:clamp(39px,11vw,52px);line-height:.92;
+  letter-spacing:.015em;color:#fff8ff;text-shadow:0 3px 22px rgba(23,7,30,.72)
+}
+.home-feature-hero p{margin:7px 0 12px;max-width:210px;font-size:12px;color:#fff0fb;text-shadow:0 1px 10px rgba(20,5,27,.85)}
+.home-feature-hero .btn{border-color:rgba(255,255,255,.3);box-shadow:0 8px 22px rgba(9,2,13,.3)}
+@media(max-width:640px){
+  .home-feature-hero{min-height:248px;padding:21px 17px 18px;background-position:57% center}
+}
+.gacha-stage{
+  height:min(76dvh,760px);gap:3px;overflow:visible
+}
+.gacha-machine-art{
+  width:auto;height:min(52dvh,430px);max-width:min(88vw,360px);
+  object-fit:contain;margin-bottom:0
+}
+.gacha-capsule-art{
+  width:min(27vw,104px);height:auto;aspect-ratio:1/1;
+  object-fit:contain;margin-top:-48px
+}
+.gacha-copy{margin-top:5px;min-height:88px}
+.gacha-overlay.stage-tap .gacha-copy{min-height:88px}
+@media(max-height:700px){
+  .gacha-machine-art{height:min(48dvh,340px)}
+  .gacha-stage{height:78dvh}
+}

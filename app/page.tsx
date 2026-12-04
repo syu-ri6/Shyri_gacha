@@ -784,6 +784,7 @@ function Main(){
     </>:<>
       {view==="home"?<>
         <div className="eyebrow">WELCOME BACK</div>{myTitles.find(t=>t.equipped)?<div className="equipped-title-badge">{myTitles.find(t=>t.equipped)?.icon||"🏅"} {myTitles.find(t=>t.equipped)?.title_name}</div>:null}<h2>{profile?.reality_name||"しゅりなー"} さん 🐰</h2>
+        <div className="hero home-feature-hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
         <div className="grid"><div className="stat"><div className="muted">🎟 SHURI TICKET</div><strong>{ticketBalance}</strong><span className="small"> 枚</span></div><div className="stat"><div className="muted">✨ SHURI POINT</div><strong>{spBalance}</strong><span className="small"> SP</span></div></div>
         <div className="card stack"><strong>✅ Googleログイン済み</strong><p className="muted">本人確認：{statusLabel}</p><Link className="btn" href="/?view=profile">REALITY名・本人確認へ</Link></div>
         <div className="card mission-home-card">
@@ -792,7 +793,7 @@ function Main(){
           <Link className="btn block" href="/?view=missions">ミッションを見る</Link>
         </div>
         {urAlertEnabled&&urAlerts[0]?<div className="card ur-home-card"><div><div className="eyebrow">UR速報</div><strong>🔔 {urAlerts[0].prize_title}</strong><p className="muted">{urAlerts[0].event_title} · {new Date(urAlerts[0].drawn_at).toLocaleString("ja-JP")}</p></div><Link href="/?view=stats" className="btn secondary">見る</Link></div>:null}
-        <div className="hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
+        
       </>:view==="missions"?<>
         <div className="row"><div><div className="eyebrow">MISSIONS</div><h2>⭐ ミッション</h2></div><span className="tag">{missions.filter(m=>m.completed&&!m.claimed).length} 受取可能</span></div>
         {missions.length===0?<div className="card"><p className="muted">現在公開中のミッションはありません。</p></div>:<div className="mission-list">
@@ -939,8 +940,8 @@ function Main(){
             <div className="gacha-rays"/>
             <div className="gacha-stage">
               {(gachaStage==="tap"||gachaStage==="charging")?<>
-                <img className="gacha-machine-art" src="/assets/shuri-gacha-machine.svg?v=2" alt="SHURI GACHA machine"/>
-                <img className="gacha-capsule-art" src="/assets/shuri-capsule.svg?v=3" alt="gacha capsule"/>
+                <img className="gacha-machine-art" src="/assets/shuri-gacha-machine-premium.webp" alt="SHURI GACHA machine"/>
+                <img className="gacha-capsule-art" src="/assets/shuri-capsule-premium.webp" alt="gacha capsule"/>
                 {gachaStage==="tap"?<div className="gacha-copy">
                   <div className="gacha-message">TAP!</div>
                   <div className="gacha-tap">画面をタップ</div>
