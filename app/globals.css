@@ -772,3 +772,12 @@ body{
   .gacha-machine-art{height:min(48dvh,340px)}
   .gacha-stage{height:78dvh}
 }
+
+/* Compact saved-result cards so more fit on a phone screen. */
+.result-panel .result-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.result-panel .result-card{min-width:0;padding:8px;border-radius:13px;gap:4px}
+.result-panel .result-card-image{aspect-ratio:3/4;margin-bottom:4px;border-radius:8px}
+.result-panel .result-card .rarity{font-size:10px}
+.result-panel .result-card strong{font-size:clamp(10px,2.8vw,13px);line-height:1.2;overflow-wrap:anywhere}
+.result-panel .result-card .new-badge,.result-panel .result-card .dupe-badge{font-size:9px;padding:3px 6px}
+@media(min-width:430px){.result-panel .result-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
