@@ -44,8 +44,8 @@ function pickSSRCardArt(){return SSR_CARD_ARTS[Math.floor(Math.random()*SSR_CARD
 function pickRCardArt(){return R_CARD_ARTS[Math.floor(Math.random()*R_CARD_ARTS.length)];}
 function pickSrCardArt(){return SR_CARD_ARTS[Math.floor(Math.random()*SR_CARD_ARTS.length)];}
 const N_WALLPAPERS:Record<string,string>={
-  "N CARD 01":"/cards/n-01.jpg",
-  "N CARD 02":"/cards/n-02.jpg",
+  "N CARD 01":"/cards/n-02.jpg",
+  "N CARD 02":"/cards/n-01.jpg",
   "N CARD 03":"/cards/n-03.jpg",
   "N CARD 04":"/cards/n-04.jpg",
   "N CARD 05":"/cards/n-05.jpg",
