@@ -829,3 +829,10 @@ body{background:var(--shuri-bg);color:var(--shuri-text)}
 .admin-page-nav{border:1px solid var(--shuri-line);border-radius:18px;background:rgba(26,17,37,.82)}
 .admin-page-nav a.active{background:linear-gradient(145deg,rgba(194,117,203,.34),rgba(114,70,139,.22));border:1px solid var(--shuri-line-strong)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+.ur-choice-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:22px;background:#08040dcc;backdrop-filter:blur(12px)}
+.ur-choice-panel{width:min(100%,430px);padding:26px;border:1px solid #d58abd;border-radius:24px;background:radial-gradient(circle at 50% 0,#6c3b7555,transparent 45%),linear-gradient(155deg,#2d193b,#130c1c);box-shadow:0 24px 90px #000b,0 0 42px #f3a6de33;text-align:center}
+.ur-choice-panel h2{margin:8px 0;font-size:25px}.ur-choice-panel>p{line-height:1.6}.ur-choice-note{font-size:12px;color:#e5d3ec}
+.ur-choice-actions{display:grid;gap:10px;margin-top:20px}.ur-choice-actions .btn{min-height:54px}
+.ur-admin-card{gap:10px}.ur-admin-choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #594267;border-radius:13px;background:#191124}.ur-admin-choice strong{font-size:16px}
