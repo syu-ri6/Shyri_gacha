@@ -1036,7 +1036,7 @@ function Main(){
               </div>:null}
             </div>
           </div>:null}
-          {(urChoiceQueue.length>0||urChoiceDone)?<div className="ur-choice-overlay" role="dialog" aria-modal="true" aria-labelledby="ur-choice-title"><div className="ur-choice-panel">
+          {(!animating&&(urChoiceQueue.length>0||urChoiceDone))?<div className="ur-choice-overlay" role="dialog" aria-modal="true" aria-labelledby="ur-choice-title"><div className="ur-choice-panel">
             {urChoiceDone?<><div className="eyebrow">UR REWARD CONFIRMED</div><h2 id="ur-choice-title">選択をしゅりに伝えたよ！</h2><p>選んだ景品は管理画面に表示されています。</p><button className="btn block" onClick={closeUrChoiceNotice}>閉じる</button></>:<>
               <div className="eyebrow">UR SPECIAL REWARD</div><h2 id="ur-choice-title">UR景品を選んでね</h2>
               {urChoiceQueue.length>1?<p className="muted">あと {urChoiceQueue.length}枚分の選択があります</p>:<p className="muted">「{urChoiceQueue[0]?.prize_title}」の景品を選択してください。</p>}
