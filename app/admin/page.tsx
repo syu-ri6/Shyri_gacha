@@ -62,7 +62,8 @@ export default function Admin(){
           <Link href="/admin/events" className="admin-menu-card"><span>🎰</span><strong>イベント管理</strong><small>景品・確率・SP・公開設定</small></Link>
           <Link href="/admin/verification" className="admin-menu-card"><span>👤</span><strong>本人確認</strong><small>承認待ちをまとめて確認</small></Link>
           <Link href="/admin/tickets" className="admin-menu-card"><span>🎟</span><strong>チケット配布</strong><small>ユーザーにすぐ配布</small></Link>
-          <Link href="/admin/history" className="admin-menu-card"><span>🧾</span><strong>配布履歴</strong><small>いつ・誰に・何枚</small></Link>\n          <Link href="/admin/ur-rewards" className="admin-menu-card"><span>🏆</span><strong>UR景品の選択</strong><small>{urChoicePending}件が対応待ち</small></Link>
+          <Link href="/admin/history" className="admin-menu-card"><span>🧾</span><strong>配布履歴</strong><small>いつ・誰に・何枚</small></Link>
+          <Link href="/admin/ur-rewards" className="admin-menu-card"><span>🏆</span><strong>UR景品の選択</strong><small>{urChoicePending}件が対応待ち</small></Link>
         </div>
       </>}
     </div>
