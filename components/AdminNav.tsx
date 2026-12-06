@@ -11,6 +11,7 @@ const items=[
   ["/admin/titles","🏅","称号"],
   ["/admin/missions","⭐","ミッション"],
   ["/admin/history","🧾","履歴"],
+  ["/admin/ur-rewards","🏆","UR景品"],
 ] as const;
 
 export default function AdminNav(){
