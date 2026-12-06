@@ -958,7 +958,7 @@ function Main(){
                   <div className="gacha-tap">画面をタップ</div>
                 </div>:<div className="gacha-copy gacha-copy-empty" aria-hidden="true"/>}
                 {pendingResults.length===10?<button className="gacha-skip-btn" onClick={skipTenReveal}>SKIP</button>:null}
-              </>:gachaStage==="summary"?<div className="ten-result-sheet ten-strip-sheet" onClick={closeTenSummary}>
+              </>:gachaStage==="summary"?<div className="ten-result-sheet ten-strip-sheet">
                 <div className="ten-result-head">
                   <div>
                     <div className="eyebrow">10 PULL RESULT</div>
@@ -968,7 +968,7 @@ function Main(){
                       <span>SR以上 {pendingResults.filter(r=>(rarityRank[r.rarity]||0)>=3).length}</span>
                     </div>
                   </div>
-                  <span className="gacha-close-hint">タップで閉じる</span>
+                  <button type="button" className="ten-result-close" aria-label="10連結果を閉じる" onClick={closeTenSummary}>×</button>
                 </div>
                 <div className="ten-card-grid ten-strip-grid">
                   {pendingResults.map((r,i)=><div className={"ten-result-card ten-strip-card rarity-"+r.rarity.toLowerCase()} key={r.result_position}>
