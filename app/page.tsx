@@ -19,6 +19,7 @@ type DrawResult={
   rarity:string;is_secret:boolean;is_duplicate:boolean;sp_awarded:number;
   remaining_balance:number;remaining_sp:number;
 };
+type UrRewardChoice="チェキ券"|"あなたへの動画メッセージ";
 function drawAssetKey(row:Pick<DrawResult,"draw_id"|"result_position">){return row.draw_id+":"+row.result_position;}
 type CollectionItem={
   event_id:string;event_title:string;event_status:string;prize_id:string;prize_title:string;
@@ -104,6 +105,10 @@ function Main(){
   const [prizes,setPrizes]=useState<GachaPrize[]>([]);
   const [results,setResults]=useState<DrawResult[]>([]);
   const [pendingResults,setPendingResults]=useState<DrawResult[]>([]);
+  const [urChoiceQueue,setUrChoiceQueue]=useState<DrawResult[]>([]);
+  const [urChoiceDone,setUrChoiceDone]=useState(false);
+  const [urChoiceBusy,setUrChoiceBusy]=useState(false);
+  const [urChoiceError,setUrChoiceError]=useState("");
   const [drawCardAssets,setDrawCardAssets]=useState<Record<string,string>>({});
   const [animating,setAnimating]=useState(false);
   const [gachaStage,setGachaStage]=useState<"idle"|"tap"|"charging"|"reveal"|"summary">("idle");
@@ -446,6 +451,9 @@ function Main(){
       setDrawCardAssets(assets);
       setAnimationRarity(rows[0].rarity);
       setPendingResults(rows);
+      setUrChoiceQueue(rows.filter(row=>row.rarity==="UR"));
+      setUrChoiceDone(false);
+      setUrChoiceError("");
       setAnimating(true);
       setGachaStage("tap");
       setRevealIndex(0);
@@ -744,6 +752,26 @@ function Main(){
     setSkipTen(false);
   }
 
+  async function submitUrRewardChoice(choice:UrRewardChoice){
+    if(!supabase||!urChoiceQueue[0]||urChoiceBusy)return;
+    const reward=urChoiceQueue[0];
+    setUrChoiceBusy(true);setUrChoiceError("");
+    const {error:e}=await supabase.rpc("shuri_submit_ur_reward_choice",{
+      target_draw:reward.draw_id,
+      target_position:reward.result_position,
+      selected_choice:choice
+    });
+    if(e)setUrChoiceError(e.message);
+    else{
+      const rest=urChoiceQueue.slice(1);
+      setUrChoiceQueue(rest);
+      if(rest.length===0)setUrChoiceDone(true);
+    }
+    setUrChoiceBusy(false);
+  }
+
+  function closeUrChoiceNotice(){setUrChoiceDone(false)}
+
   function showTenSummary(){
     setResults(pendingResults);
     setGachaStage("summary");
@@ -1008,6 +1036,15 @@ function Main(){
               </div>:null}
             </div>
           </div>:null}
+          {(urChoiceQueue.length>0||urChoiceDone)?<div className="ur-choice-overlay" role="dialog" aria-modal="true" aria-labelledby="ur-choice-title"><div className="ur-choice-panel">
+            {urChoiceDone?<><div className="eyebrow">UR REWARD CONFIRMED</div><h2 id="ur-choice-title">選択をしゅりに伝えたよ！</h2><p>選んだ景品は管理画面に表示されています。</p><button className="btn block" onClick={closeUrChoiceNotice}>閉じる</button></>:<>
+              <div className="eyebrow">UR SPECIAL REWARD</div><h2 id="ur-choice-title">UR景品を選んでね</h2>
+              {urChoiceQueue.length>1?<p className="muted">あと {urChoiceQueue.length}枚分の選択があります</p>:<p className="muted">「{urChoiceQueue[0]?.prize_title}」の景品を選択してください。</p>}
+              <p className="ur-choice-note">選択すると、しゅりの管理画面にあなたのお名前と選択内容が届きます。</p>
+              <div className="ur-choice-actions"><button className="btn" disabled={urChoiceBusy} onClick={()=>submitUrRewardChoice("チェキ券")}>📸 チェキ券</button><button className="btn secondary" disabled={urChoiceBusy} onClick={()=>submitUrRewardChoice("あなたへの動画メッセージ")}>💌 あなたへの動画メッセージ</button></div>
+              {urChoiceError?<p className="notice danger">送信できませんでした。もう一度お試しください。<small>{urChoiceError}</small></p>:null}
+            </>}
+          </div></div>:null}
           {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"square")}>⬜</button><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"portrait")}>▯</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}>{drawCardAssets[drawAssetKey(r)]?<img className="result-card-image" src={drawCardAssets[drawAssetKey(r)]} alt={r.prize_title}/>:null}<span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
           <details className="card odds-card">
             <summary>提供割合を見る</summary>
