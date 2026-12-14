@@ -835,7 +835,7 @@ function Main(){
         
       </>:view==="missions"?<>
         <div className="row"><div><div className="eyebrow">MISSIONS</div><h2>⭐ ミッション</h2></div><span className="tag">{missions.filter(m=>m.completed&&!m.claimed).length} 受取可能</span></div>
-        {missions.length===0?<div className="card"><p className="muted">現在公開中のミッションはありません。</p></div>:<div className="mission-list">
+        {missions.length===0?<div className="card"><p className="muted">現在公開中の通常ミッションはありません。</p></div>:<div className="mission-list">
           {missions.map(m=>{
             const pct=Math.min(100,Math.round((Number(m.progress)/Math.max(1,Number(m.target_count)))*100));
             return <div className={m.claimed?"mission-card claimed":m.completed?"mission-card completed":"mission-card"} key={m.mission_id}>
@@ -853,6 +853,11 @@ function Main(){
             </div>
           })}
         </div>}
+        <div className="mission-card gift-mission-card">
+          <div className="mission-card-head"><div><strong>🎁 しゅりへのお誕生日プレゼント</strong><p className="muted">イラスト・手紙・お祝いポストを届けよう。しゅりが確認してOKしたら、ガチャチケット1枚！</p></div><span className="mission-state">参加受付中</span></div>
+          <div className="mission-card-bottom"><div className="mission-reward-chips"><span>🎨 イラスト</span><span>💌 手紙</span><span>🎂 ポスト</span><span>🎙️ ボイス</span><span>💭 思い出</span><span>🧵 手作り作品</span><span>🎥 動画</span><span>🎟 承認で各1枚</span></div><Link className="btn" href="/gift-missions">プレゼントを届ける</Link></div>
+          <p className="muted small">各ミッション1人1回。イラストは公開希望を選んだ作品だけ、承認後にギャラリーへ掲載されます。</p>
+        </div>
       </>:view==="stats"?<>
         <div className="row"><div><div className="eyebrow">ANONYMOUS DATA</div><h2>📊 UR速報・統計</h2></div><span className="tag">{urAlertEnabled?"🔔 ON":"🔕 OFF"}</span></div>
         <div className="card stack">
