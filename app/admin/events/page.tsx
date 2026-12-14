@@ -163,7 +163,7 @@ export default function AdminEvents(){
               </label>
               <label className="admin-upload-box">
                 <span>🎧 音源・素材をアップロード</span>
-                <input type="file" accept="audio/*,image/*,video/*,.zip,.pdf" disabled={busy!==null} onChange={e=>{const file=e.target.files?.[0];if(file)uploadPrizeAsset(p,file,"download");e.currentTarget.value="";}}/>
+                <input type="file" accept=".mp3,.m4a,.wav,.aac,.ogg,audio/*,image/*,video/*,.zip,.pdf" disabled={busy!==null} onChange={e=>{const file=e.target.files?.[0];if(file)uploadPrizeAsset(p,file,"download");e.currentTarget.value="";}}/>
                 <small>{p.download_path?"登録済み":"未登録"}</small>
               </label>
             </div>
