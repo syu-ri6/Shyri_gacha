@@ -855,7 +855,7 @@ function Main(){
         </div>}
         <div className="mission-card gift-mission-card">
           <div className="mission-card-head"><div><strong>🎁 しゅりへのお誕生日プレゼント</strong><p className="muted">イラスト・手紙・お祝いポストを届けよう。しゅりが確認してOKしたら、ガチャチケット1枚！</p></div><span className="mission-state">参加受付中</span></div>
-          <div className="mission-card-bottom"><div className="mission-reward-chips"><span>🎨 イラスト</span><span>💌 手紙</span><span>🎂 誕生日ポスト</span><span>🎟 承認で1枚</span></div><Link className="btn" href="/gift-missions">プレゼントを届ける</Link></div>
+          <div className="mission-card-bottom"><div className="mission-reward-chips"><span>🎨 イラスト</span><span>💌 手紙</span><span>🎂 ポスト</span><span>🎙️ ボイス</span><span>💭 思い出</span><span>🧵 手作り作品</span><span>🎥 動画</span><span>🎟 承認で各1枚</span></div><Link className="btn" href="/gift-missions">プレゼントを届ける</Link></div>
           <p className="muted small">各ミッション1人1回。イラストは公開希望を選んだ作品だけ、承認後にギャラリーへ掲載されます。</p>
         </div>
       </>:view==="stats"?<>

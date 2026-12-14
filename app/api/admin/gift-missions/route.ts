@@ -15,7 +15,7 @@ export async function POST(req:NextRequest){
   const{user,error,cfg}=await admin(req);if(error||!user)return fail(error||"管理者権限がありません",403);
   const client=createClient(cfg.url,cfg.service,{auth:{autoRefreshToken:false,persistSession:false}}),body=await req.json();
   if(body.action==="list"){
-   const{data,error:e}=await client.from("gift_mission_submissions").select("id,user_id,kind,body,post_url,asset_path,share_public,status,submitted_at,reviewed_at,admin_note").order("submitted_at",{ascending:false}).limit(200);if(e)throw e;
+   const{data,error:e}=await client.from("gift_mission_submissions").select("id,user_id,kind,body,post_url,asset_path,asset_mime_type,share_public,status,submitted_at,reviewed_at,admin_note").order("submitted_at",{ascending:false}).limit(200);if(e)throw e;
    const rows=data??[],ids=[...new Set(rows.map(row=>row.user_id))];
    const{data:profiles,error:pe}=ids.length?await client.from("profiles").select("id,reality_name,verification_status").in("id",ids):{data:[],error:null};if(pe)throw pe;
    const byId=new Map((profiles??[]).map(profile=>[profile.id,profile]));
