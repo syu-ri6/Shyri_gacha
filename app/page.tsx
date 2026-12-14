@@ -43,8 +43,11 @@ const SR_CARD_ARTS=["/cards/sr-14.jpg","/cards/sr-15.jpg","/cards/sr-16.jpg","/c
 const ADDED_CARD_ARTS:Record<string,string>={
   "25 おつかれさま":"/cards/r-25.webp",
   "26 おやつ会議":"/cards/sr-26.webp",
-  "27 夜ふかしライブ":"/cards/ssr-27.webp",
-  "28 花火ステージ":"/cards/ssr-28.webp",
+  "27 夜ふかしライブ":"/cards/ssr-21-clock.jpg",
+  "28 花火ステージ":"/cards/ssr-21.jpg",
+  "しゅりりり至上主義!!":"/cards/ssr-19.jpg",
+  "昼BGM 2":"/cards/ssr-20.jpg",
+  "夜BGM 2":"/cards/ssr-22.jpg",
   "29 専属応援団長":"/cards/ur-29.webp"
 };
 function pickCardArt(title:string|undefined, pool:string[]){
