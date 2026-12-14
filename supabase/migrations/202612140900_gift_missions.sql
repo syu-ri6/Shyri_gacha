@@ -8,10 +8,10 @@ create table if not exists public.gift_mission_submissions (
  submitted_at timestamptz not null default now(), reviewed_at timestamptz,
  reviewed_by uuid references auth.users(id), admin_note text, updated_at timestamptz not null default now(),
  constraint gift_mission_content_check check(
-  (kind='illustration' and asset_path is not null and asset_mime_type like 'image/%' and body is null and post_url is null)
-  or (kind='handmade_photo' and asset_path is not null and asset_mime_type like 'image/%' and body is null and post_url is null and share_public=false)
-  or (kind='voice_message' and asset_path is not null and asset_mime_type like 'audio/%' and body is null and post_url is null and share_public=false)
-  or (kind='birthday_video' and asset_path is not null and asset_mime_type like 'video/%' and body is null and post_url is null and share_public=false)
+  (kind='illustration' and asset_path is not null and asset_mime_type is not null and asset_mime_type like 'image/%' and body is null and post_url is null)
+  or (kind='handmade_photo' and asset_path is not null and asset_mime_type is not null and asset_mime_type like 'image/%' and body is null and post_url is null and share_public=false)
+  or (kind='voice_message' and asset_path is not null and asset_mime_type is not null and asset_mime_type like 'audio/%' and body is null and post_url is null and share_public=false)
+  or (kind='birthday_video' and asset_path is not null and asset_mime_type is not null and asset_mime_type like 'video/%' and body is null and post_url is null and share_public=false)
   or (kind in ('letter','stream_memory') and body is not null and post_url is null and asset_path is null and asset_mime_type is null and share_public=false)
   or (kind='birthday_post' and post_url is not null and body is null and asset_path is null and asset_mime_type is null and share_public=false)
  )

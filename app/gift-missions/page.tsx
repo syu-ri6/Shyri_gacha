@@ -37,7 +37,7 @@ export default function GiftMissionsPage(){
   }catch(e){setError(e instanceof Error?e.message:"送信に失敗しました")}finally{setBusy(false)}
  }
  const fileKind=["illustration","handmade_photo","voice_message","birthday_video"].includes(kind);
- const accept=kind==="illustration"||kind==="handmade_photo"?"image/jpeg,image/png,image/webp,image/gif":kind==="voice_message"?"audio/mp4,audio/x-m4a,audio/m4a,audio/mpeg,audio/wav,audio/webm,audio/aac,audio/ogg":"video/mp4,video/webm,video/quicktime";
+ const accept=kind==="illustration"||kind==="handmade_photo"?"image/jpeg,image/png,image/webp,image/gif":kind==="voice_message"?"audio/mp4,audio/x-m4a,audio/m4a,audio/mpeg,audio/wav,audio/x-wav,audio/webm,audio/aac,audio/ogg":"video/mp4,video/webm,video/quicktime";
  const fileHelp=kind==="illustration"?"JPEG・PNG・WebP・GIF／8MBまで":kind==="handmade_photo"?"JPEG・PNG・WebP・GIF／8MBまで":kind==="voice_message"?"M4A・MP3・WAVなど／10MBまで": "MP4・WebM・MOV／25MBまで";
  return <AppShell><main className={styles.page}>
   <header className={styles.hero}><span className={styles.eyebrow}>SHURI'S HAPPY MISSION</span><h1>しゅりにプレゼントを届けよう</h1><p>確認してOKしたら、選んだミッションごとにガチャチケットを1枚プレゼント🎟</p></header>
