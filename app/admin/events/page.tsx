@@ -95,6 +95,9 @@ export default function AdminEvents(){
 
   async function uploadPrizeAsset(prize:PrizeRow,file:File,kind:"card"|"download"){
     if(!supabase)return;
+    const ext=file.name.split(".").pop()?.toLowerCase()??"";
+    const allowed=kind==="card"?["png","jpg","jpeg","webp","gif"]:["mp3","m4a","wav","aac","ogg","mp4","mov","webm","png","jpg","jpeg","webp","zip","pdf"];
+    if(!allowed.includes(ext)){setError("このファイル形式はアップロードできないよ");return;}
     setError("");
     setBusy("upload-"+prize.id+"-"+kind);
     const path=prize.id+"/"+kind+"/"+Date.now()+"-"+safeFileName(file.name);
@@ -163,7 +166,7 @@ export default function AdminEvents(){
               </label>
               <label className="admin-upload-box">
                 <span>🎧 音源・素材をアップロード</span>
-                <input type="file" accept=".mp3,.m4a,.wav,.aac,.ogg,audio/*,image/*,video/*,.zip,.pdf" disabled={busy!==null} onChange={e=>{const file=e.target.files?.[0];if(file)uploadPrizeAsset(p,file,"download");e.currentTarget.value="";}}/>
+                <input type="file"  disabled={busy!==null} onChange={e=>{const file=e.target.files?.[0];if(file)uploadPrizeAsset(p,file,"download");e.currentTarget.value="";}}/>
                 <small>{p.download_path?"登録済み":"未登録"}</small>
               </label>
             </div>
