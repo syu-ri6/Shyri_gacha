@@ -1,11 +1,12 @@
 import {NextRequest} from "next/server";
 import {createClient} from "@supabase/supabase-js";
+import {readFile} from "node:fs/promises";
+import path from "node:path";
 
-const ITEM_ID="fca51f25-6c06-4bad-aad0-f398287a62c2";
+const LEGACY_AUDIO_ITEM_ID="fca51f25-6c06-4bad-aad0-f398287a62c2";
 
 export async function GET(req:NextRequest,{params}:{params:Promise<{itemId:string}>}){
   const {itemId}=await params;
-  if(itemId!==ITEM_ID)return new Response("Not found",{status:404});
 
   const auth=req.headers.get("authorization");
   if(!auth?.startsWith("Bearer "))return new Response("Unauthorized",{status:401});
@@ -21,8 +22,22 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{itemId:strin
 
   const {data,error}=await supabase.rpc("shuri_get_my_sp_shop_redemptions");
   if(error)return new Response("Forbidden",{status:403});
-  const owned=(data??[]).some((x:{item_id?:string})=>x.item_id===ITEM_ID);
-  if(!owned)return new Response("Forbidden",{status:403});
+  const redemption=(data??[]).find((x:{item_id?:string})=>x.item_id===itemId) as {reward_path?:string|null;reward_kind?:string|null}|undefined;
+  if(!redemption)return new Response("Forbidden",{status:403});
+
+  if(redemption.reward_path==="local:shuri-hp-recovery-wallpaper"){
+    const bytes=await readFile(path.join(process.cwd(),"public","rewards","shuri-hp-recovery-wallpaper.jpg"));
+    return new Response(new Uint8Array(bytes),{
+      headers:{
+        "Content-Type":"image/jpeg",
+        "Content-Disposition":'attachment; filename="shuri-hp-recovery-wallpaper.jpg"',
+        "Cache-Control":"private, no-store",
+        "X-Content-Type-Options":"nosniff"
+      }
+    });
+  }
+
+  if(itemId!==LEGACY_AUDIO_ITEM_ID||redemption.reward_path!=="local:nandeyanen")return new Response("Not found",{status:404});
 
   const b64=
     (process.env.TEST_REWARD_NANDEYANEN_B64_0??"")+

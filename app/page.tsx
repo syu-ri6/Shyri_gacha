@@ -27,7 +27,7 @@ type CollectionItem={
   card_image_url:string|null;download_url:string|null;download_kind:"audio"|"image"|"video"|"file"|null;
   card_image_path:string|null;download_path:string|null;
 };
-type SpShopItem={id:string;event_id:string;event_title:string;title:string;description:string|null;cost:number};
+type SpShopItem={id:string;event_id:string;event_title:string;title:string;description:string|null;cost:number;reward_kind:"audio"|"image"|"video"|"file"|null};
 type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;reward_path:string|null;reward_kind:"audio"|"image"|"video"|"file"|null;created_at:string};
 type MyTitle={title_id:string;title_name:string;description:string|null;icon:string|null;acquired_at:string;equipped:boolean};
 type MissionItem={mission_id:string;code:string;title:string;description:string|null;trigger_type:string;target_count:number;trigger_value:string|null;progress:number;completed:boolean;claimed:boolean;reward_ticket:number;reward_sp:number;reward_title_name:string|null;reward_title_icon:string|null};
@@ -520,7 +520,8 @@ function Main(){
       const url=URL.createObjectURL(blob);
       const a=document.createElement("a");
       a.href=url;
-      a.download=h.item_title+".mp3";
+      const extension=h.reward_kind==="image"?"jpg":h.reward_kind==="video"?"mp4":h.reward_kind==="file"?"zip":"mp3";
+      a.download=h.item_title+"."+extension;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1152,7 +1153,7 @@ function Main(){
         <div className="row"><div><div className="eyebrow">SHURI POINT EXCHANGE</div><h2>SP SHOP 🛍️</h2></div><strong className="shop-balance">✨ {spBalance} SP</strong></div>
         {shopItems.length===0?<div className="card stack"><h3>交換商品は準備中</h3><p className="muted">開催中イベントのSP交換商品がここに並ぶよ。</p></div>:<div className="sp-shop-grid">
           {shopItems.map(item=><div className="sp-shop-card" key={item.id}>
-            <div className="sp-shop-icon">🎁</div>
+            <div className="sp-shop-icon">{item.reward_kind==="image"?"📱":item.reward_kind==="audio"?"🎧":"🎁"}</div>
             <div className="sp-shop-copy"><strong>{item.title}</strong><span className="muted">{item.event_title}</span>{item.description?<p>{item.description}</p>:null}</div>
             <div className="sp-shop-footer"><strong>✨ {item.cost} SP</strong><button className="btn" disabled={busy||spBalance<item.cost} onClick={()=>redeemSpItem(item)}>{spBalance<item.cost?"SP不足":"交換する"}</button></div>
           </div>)}
