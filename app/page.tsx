@@ -3,6 +3,8 @@ import {Suspense,useEffect,useRef,useState} from "react";
 import {useSearchParams} from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import ProfileCustomizer from "@/components/ProfileCustomizer";
+import ProfileShareMission,{type ProfileShareMissionItem} from "@/components/ProfileShareMission";
 import {getSupabase} from "@/lib/supabase";
 import {cardDisplayName} from "@/lib/card-display-name";
 import type {User} from "@supabase/supabase-js";
@@ -96,6 +98,8 @@ function Main(){
   const [newTitleQueue,setNewTitleQueue]=useState<MyTitle[]>([]);
   const [missions,setMissions]=useState<MissionItem[]>([]);
   const [giftRewards,setGiftRewards]=useState<GiftReward[]>([]);
+  const [shareMissions,setShareMissions]=useState<ProfileShareMissionItem[]>([]);
+  const [profileAvatar,setProfileAvatar]=useState<string|null>(null);
   const [pityStatus,setPityStatus]=useState<PityStatus|null>(null);
   const [urAlertEnabled,setUrAlertEnabled]=useState(true);
   const [urAlerts,setUrAlerts]=useState<UrAlert[]>([]);
@@ -157,6 +161,17 @@ function Main(){
     setPrizes((ps.data??[]) as GachaPrize[]);
     setPityStatus((pity.data?.[0]??null) as PityStatus|null);
   }
+
+  useEffect(()=>{
+    if(!user||!supabase){setShareMissions([]);setProfileAvatar(null);return;}
+    if(!(view==="home"||view==="missions"||view==="profile"))return;
+    let active=true;
+    supabase.rpc("shuri_get_my_profile_share_missions").then(({data,error})=>{
+      if(!active)return;
+      if(error)setError(error.message);else setShareMissions((data??[]) as ProfileShareMissionItem[]);
+    });
+    return ()=>{active=false;};
+  },[user,view,supabase]);
 
   useEffect(()=>{
     if(!user||!supabase){setGiftRewards([]);return;}
@@ -389,6 +404,30 @@ function Main(){
       }
       const {data,error:refreshError}=await supabase.rpc("shuri_get_my_gift_rewards");
       if(refreshError)setError(refreshError.message);else setGiftRewards((data??[]) as GiftReward[]);
+    }finally{setBusy(false);}
+  }
+
+  async function refreshShareMissions(){
+    if(!supabase)return;
+    const {data,error:e}=await supabase.rpc("shuri_get_my_profile_share_missions");
+    if(e)setError(e.message);else setShareMissions((data??[]) as ProfileShareMissionItem[]);
+  }
+  async function submitProfileShare(eventId:string,url:string){
+    if(!supabase||busy)return false;
+    setBusy(true);setError("");
+    try{
+      const {error:e}=await supabase.rpc("shuri_submit_profile_share",{target_event:eventId,post:url});
+      if(e){setError(e.message);return false;}
+      await refreshShareMissions();return true;
+    }finally{setBusy(false);}
+  }
+  async function claimProfileShare(id:string){
+    if(!supabase||busy)return;
+    setBusy(true);setError("");
+    try{
+      const {error:e}=await supabase.rpc("shuri_claim_profile_share",{target_submission:id});
+      if(e)setError(e.message);else await refreshCore();
+      await refreshShareMissions();
     }finally{setBusy(false);}
   }
 
@@ -740,7 +779,7 @@ function Main(){
     setTimeout(()=>URL.revokeObjectURL(url),3000);
   }
 
-  const claimableCount=missions.filter(m=>m.completed&&!m.claimed).length+giftRewards.filter(g=>!g.claimed).length;
+  const claimableCount=missions.filter(m=>m.completed&&!m.claimed).length+giftRewards.filter(g=>!g.claimed).length+shareMissions.filter(m=>m.status==="approved"&&!m.claimed).length;
   const statusLabel=profile?.verification_status==="verified"?"✅ 確認済み":profile?.verification_status==="pending"?"⏳ 承認待ち":profile?.verification_status==="rejected"?"❌ 再確認が必要":"未確認";
   const rarityRank:Record<string,number>={N:1,R:2,SR:3,SSR:4,UR:5};
   const bestRevealCard=pendingResults.length?pendingResults.reduce((a,b)=>(rarityRank[b.rarity]||0)>(rarityRank[a.rarity]||0)?b:a,pendingResults[0]):null;
@@ -840,6 +879,7 @@ function Main(){
           <div className="mission-home-status"><strong>{claimableCount}</strong><span>受取可能</span></div>
           <Link className="btn block" href="/?view=missions">ミッションを見る</Link>
         </div>
+        {shareMissions.map(m=><ProfileShareMission key={m.event_id+":"+m.status} item={m} busy={busy} onSubmit={submitProfileShare} onClaim={claimProfileShare}/>)}
         {urAlertEnabled&&urAlerts[0]?<div className="card ur-home-card"><div><div className="eyebrow">UR速報</div><strong>🔔 {cardDisplayName(urAlerts[0].prize_title)}</strong><p className="muted">{urAlerts[0].event_title} · {new Date(urAlerts[0].drawn_at).toLocaleString("ja-JP")}</p></div><Link href="/?view=stats" className="btn secondary">見る</Link></div>:null}
         
       </>:view==="missions"?<>
@@ -862,6 +902,7 @@ function Main(){
             </div>
           })}
         </div>}
+        {shareMissions.length>0?<div className="mission-list">{shareMissions.map(m=><ProfileShareMission key={m.event_id+":"+m.status} item={m} busy={busy} onSubmit={submitProfileShare} onClaim={claimProfileShare}/>)}</div>:null}
         {giftRewards.length>0?<div className="mission-list">{giftRewards.map(g=><div className={g.claimed?"mission-card claimed":"mission-card completed"} key={g.submission_id}>
           <div className="mission-card-head"><div><strong>{giftRewardLabels[g.kind]||"🎁 お誕生日プレゼント"}</strong><p className="muted">しゅりがプレゼントを承認しました。</p></div><span className="mission-state">{g.claimed?"受取済み":"達成！"}</span></div>
           <div className="mission-progress"><span style={{width:"100%"}}/></div>
@@ -898,7 +939,7 @@ function Main(){
           const downloadable=collection.filter(x=>x.owned&&(x.download_path||x.download_url));
           return <>
             <div className="mypage-hero">
-              <div className="mypage-avatar">🐰</div>
+              <div className="mypage-avatar">{profileAvatar?<img src={profileAvatar} alt="プロフィールアイコン"/>:"🐰"}</div>
               <div className="mypage-hero-copy">
                 <div className="eyebrow">MY PAGE</div>
                 {equipped?<div className="equipped-title-badge">{equipped.icon||"🏅"} {equipped.title_name}</div>:null}
@@ -913,6 +954,8 @@ function Main(){
               <Link href="/?view=collection" className="mypage-stat-card"><span>📚</span><div><small>図鑑完成度</small><strong>{collectionPct}%</strong><em>{ownedCards}/{totalCards}</em></div></Link>
               <Link href="/?view=missions" className="mypage-stat-card"><span>⭐</span><div><small>ミッション</small><strong>{claimable}</strong><em>受取可能</em></div></Link>
             </div>
+
+            {user?<ProfileCustomizer key={user.id} userId={user.id} name={profile?.reality_name||"しゅりなー"} titles={myTitles} catalog={collection} onEquip={equipTitle} onAvatar={setProfileAvatar}/>:null}
 
             {pityStatus?.enabled&&pityStatus.threshold?<Link href="/?view=gacha" className="mypage-pity-card">
               <div><div className="eyebrow">PITY</div><strong>🎯 天井まであと {pityStatus.remaining}回</strong></div>

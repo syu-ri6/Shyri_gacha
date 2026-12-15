@@ -11,6 +11,7 @@ const items=[
   ["/admin/titles","🏅","称号"],
   ["/admin/missions","⭐","ミッション"],
   ["/admin/gift-missions","🎁","応援確認"],
+  ["/admin/profile-missions","📤","共有確認"],
   ["/admin/history","🧾","履歴"],
   ["/admin/ur-rewards","🏆","UR景品"],
 ] as const;
