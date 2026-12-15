@@ -841,3 +841,10 @@ body{background:var(--shuri-bg);color:var(--shuri-text)}
 .ur-choice-panel h2{margin:8px 0;font-size:25px}.ur-choice-panel>p{line-height:1.6}.ur-choice-note{font-size:12px;color:#e5d3ec}
 .ur-choice-actions{display:grid;gap:10px;margin-top:20px}.ur-choice-actions .btn{min-height:54px}
 .ur-admin-card{gap:10px}.ur-admin-choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #594267;border-radius:13px;background:#191124}.ur-admin-choice strong{font-size:16px}
+.reveal-close{position:absolute;top:8px;right:12px;z-index:6;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#24142e;color:white;font-size:28px;line-height:1}
+.reward-actions{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.reward-list{width:min(100%,500px);padding:12px;border:1px solid #ffffff33;border-radius:14px;background:#21132e}
+.reward-list summary{cursor:pointer}
+.reward-list>div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}
+.reward-audio-player{position:fixed;z-index:2000;left:50%;bottom:24px;transform:translateX(-50%);width:min(94vw,420px);padding:14px;border:1px solid #b38ad4;border-radius:16px;background:#261936;box-shadow:0 8px 30px #0008;color:white}
+.reward-audio-player audio{width:100%;margin-top:8px}
