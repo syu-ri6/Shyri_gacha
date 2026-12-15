@@ -5,7 +5,7 @@ import AdminNav from "@/components/AdminNav";
 import {getSupabase} from "@/lib/supabase";
 
 type TitleRow={id:string;name:string;description:string|null;icon:string|null;created_at:string};
-type UserRow={user_id:string;reality_name:string|null;verification_status:string};
+type UserRow={user_id:string;reality_name:string|null;verification_status:string;draw_count:number;title_count:number;equipped_title:string|null;acquired_titles:string|null};
 type RuleRow={id:string;title_id:string;title_name:string;title_icon:string|null;trigger_type:"draw_count"|"rarity_draw"|"shop_exchange_count"|"mission_code";threshold:number;trigger_value:string|null;is_active:boolean;created_at:string};
 
 export default function AdminTitles(){
@@ -31,7 +31,7 @@ export default function AdminTitles(){
     if(!supabase)return;
     const [t,u,r]=await Promise.all([
       supabase.rpc("shuri_admin_list_titles"),
-      supabase.rpc("shuri_admin_list_title_users"),
+      supabase.rpc("shuri_admin_list_title_user_progress"),
       supabase.rpc("shuri_admin_list_title_rules")
     ]);
     if(t.error)setError(t.error.message);else{
@@ -74,7 +74,7 @@ export default function AdminTitles(){
       target_title:selectedTitle,
       grant_source:"admin"
     });
-    if(e)setError(e.message);
+    if(e)setError(e.message);else await load();
     setBusy(false);
   }
 
@@ -116,7 +116,7 @@ export default function AdminTitles(){
     if(!supabase)return;
     setBusy(true);setError("");
     const {error:e}=await supabase.rpc("shuri_admin_recheck_title_rules",{target_user:null});
-    if(e)setError(e.message);
+    if(e)setError(e.message);else await load();
     setBusy(false);
   }
 
@@ -132,6 +132,22 @@ export default function AdminTitles(){
     <div className="admin-hero"><div><div className="eyebrow">TITLE MANAGEMENT</div><h2>🏅 称号管理</h2></div></div>
     <AdminNav/>
     {error?<p className="notice danger">{error}</p>:null}
+    <div className="admin-panel">
+      <div className="admin-panel-head"><strong>ユーザー称号進捗</strong><span className="muted">{users.length}人</span></div>
+      <div className="admin-user-list">
+        {users.length===0?<p className="muted">まだユーザーがいません。</p>:users.map(u=><article className="admin-user-card" key={u.user_id}>
+          <div className="admin-user-head">
+            <div><strong>{u.reality_name||"名前未登録"}</strong> <span className={`admin-status status-${u.verification_status==="verified"?"verified":"pending"}`}>{u.verification_status==="verified"?"本人確認済み":"確認待ち"}</span></div>
+            <strong>🎰 {u.draw_count}回</strong>
+          </div>
+          <div className="mission-rewards-mini">
+            <span>🏅 獲得 {u.title_count}個</span>
+            <span>装備中：{u.equipped_title||"なし"}</span>
+          </div>
+          <p className="muted">{u.acquired_titles||"まだ称号なし"}</p>
+        </article>)}
+      </div>
+    </div>
     <div className="admin-panel">
       <div className="admin-panel-head"><strong>称号を作る</strong><span className="muted">{titles.length}個</span></div>
       <div className="admin-shop-form">
