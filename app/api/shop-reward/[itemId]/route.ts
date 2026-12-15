@@ -2,7 +2,7 @@ import {NextRequest} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {readFile} from "node:fs/promises";
 import path from "node:path";
-import {SHURI_ANIMATED_GIF_B64,SHURI_BIRTHDAY_CARD_B64,SHURI_STICKER_PACK_B64} from "../reward-assets";
+import {SHURI_ANIMATED_GIF_B64,SHURI_BIRTHDAY_CARD_B64,SHURI_STICKER_PACK_B64,SHURI_STREAM_LOCKSCREEN_B64} from "../reward-assets";
 
 const LEGACY_AUDIO_ITEM_ID="fca51f25-6c06-4bad-aad0-f398287a62c2";
 
@@ -44,6 +44,18 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{itemId:strin
       headers:{
         "Content-Type":"image/jpeg",
         "Content-Disposition":'attachment; filename="shuri-birthday-card.jpg"',
+        "Cache-Control":"private, no-store",
+        "X-Content-Type-Options":"nosniff"
+      }
+    });
+  }
+
+  if(redemption.reward_path==="local:shuri-stream-lockscreen"){
+    const bytes=Buffer.from(SHURI_STREAM_LOCKSCREEN_B64,"base64");
+    return new Response(bytes,{
+      headers:{
+        "Content-Type":"image/webp",
+        "Content-Disposition":'attachment; filename="shuri-stream-lockscreen.webp"',
         "Cache-Control":"private, no-store",
         "X-Content-Type-Options":"nosniff"
       }
