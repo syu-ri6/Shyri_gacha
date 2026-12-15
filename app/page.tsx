@@ -523,7 +523,7 @@ function Main(){
       const url=URL.createObjectURL(blob);
       const a=document.createElement("a");
       a.href=url;
-      const extension=h.reward_path==="local:shuri-animated-gif"?"gif":h.reward_kind==="image"?"jpg":h.reward_kind==="video"?"mp4":h.reward_kind==="file"?"zip":"mp3";
+      const extension=h.reward_path==="local:shuri-animated-gif"?"gif":h.reward_path==="local:shuri-stream-lockscreen"?"webp":h.reward_kind==="image"?"jpg":h.reward_kind==="video"?"mp4":h.reward_kind==="file"?"zip":"mp3";
       a.download=h.item_title+"."+extension;
       document.body.appendChild(a);
       a.click();
