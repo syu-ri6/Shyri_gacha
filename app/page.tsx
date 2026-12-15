@@ -4,6 +4,7 @@ import {useSearchParams} from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import {getSupabase} from "@/lib/supabase";
+import {cardDisplayName} from "@/lib/card-display-name";
 import type {User} from "@supabase/supabase-js";
 
 type Profile={
@@ -60,6 +61,7 @@ const N_CARD_ARTS:Record<string,string>={
 
 function fixedCardArt(item:Pick<CollectionItem,"rarity"|"prize_title"|"card_image_url">){
   if(item.rarity==="N")return N_CARD_ARTS[item.prize_title];
+  if(item.prize_title==="やる気がログアウトしたあなたへ")return "/cards/ssr-27.webp";
   if(item.prize_title==="26 おやつ会議")return "/cards/ssr-27.webp";
   if(item.prize_title==="27 夜ふかしライブ")return "/cards/ssr-28.webp";
   if(item.prize_title==="28 花火ステージ")return "/cards/ssr-28-card.png";
@@ -579,8 +581,8 @@ function Main(){
     const rank:Record<string,number>={N:1,R:2,SR:3,SSR:4,UR:5};
     const best=results.reduce((a,b)=>(rank[b.rarity]||0)>(rank[a.rarity]||0)?b:a,results[0]);
     const text=results.length===10
-      ? "SHURI GACHA 10連結果🎰\n最高レア："+best.rarity+" "+best.prize_title+"\n#SHURIGACHA"
-      : "SHURI GACHAで "+best.rarity+"「"+best.prize_title+"」をGET🎴\n#SHURIGACHA";
+      ? "SHURI GACHA 10連結果🎰\n最高レア："+best.rarity+" "+cardDisplayName(best.prize_title)+"\n#SHURIGACHA"
+      : "SHURI GACHAで "+best.rarity+"「"+cardDisplayName(best.prize_title)+"」をGET🎴\n#SHURIGACHA";
     const url=window.location.origin+"/?view=gacha";
     window.open("https://x.com/intent/tweet?text="+encodeURIComponent(text)+"&url="+encodeURIComponent(url),"_blank","noopener,noreferrer");
   }
@@ -676,7 +678,8 @@ function Main(){
       ctx.fillStyle="#fff";
       ctx.fillText(card.rarity,x+14,y+cardH-48);
       ctx.font=isTen?"700 17px system-ui":"800 28px system-ui";
-      const title=isTen&&card.prize_title.length>10?card.prize_title.slice(0,9)+"…":card.prize_title;
+      const name=cardDisplayName(card.prize_title);
+      const title=isTen&&name.length>10?name.slice(0,9)+"…":name;
       ctx.fillText(title,x+14,y+cardH-20);
       if(!card.is_duplicate){
         ctx.fillStyle="#fff";
@@ -807,7 +810,7 @@ function Main(){
           <div className="mission-home-status"><strong>{missions.filter(m=>m.completed&&!m.claimed).length}</strong><span>受取可能</span></div>
           <Link className="btn block" href="/?view=missions">ミッションを見る</Link>
         </div>
-        {urAlertEnabled&&urAlerts[0]?<div className="card ur-home-card"><div><div className="eyebrow">UR速報</div><strong>🔔 {urAlerts[0].prize_title}</strong><p className="muted">{urAlerts[0].event_title} · {new Date(urAlerts[0].drawn_at).toLocaleString("ja-JP")}</p></div><Link href="/?view=stats" className="btn secondary">見る</Link></div>:null}
+        {urAlertEnabled&&urAlerts[0]?<div className="card ur-home-card"><div><div className="eyebrow">UR速報</div><strong>🔔 {cardDisplayName(urAlerts[0].prize_title)}</strong><p className="muted">{urAlerts[0].event_title} · {new Date(urAlerts[0].drawn_at).toLocaleString("ja-JP")}</p></div><Link href="/?view=stats" className="btn secondary">見る</Link></div>:null}
         
       </>:view==="missions"?<>
         <div className="row"><div><div className="eyebrow">MISSIONS</div><h2>⭐ ミッション</h2></div><span className="tag">{missions.filter(m=>m.completed&&!m.claimed).length} 受取可能</span></div>
@@ -839,7 +842,7 @@ function Main(){
         <div className="card stack">
           <div className="row"><strong>UR速報</strong><button className={urAlertEnabled?"ur-toggle active":"ur-toggle"} onClick={toggleUrAlerts} disabled={busy}>{urAlertEnabled?"ON":"OFF"}</button></div>
           <p className="muted">誰が引いたかは表示しません。シークレットURは名前も伏せます。</p>
-          {urAlertEnabled?(urAlerts.length?<div className="ur-alert-list">{urAlerts.map((a,i)=><div className="ur-alert-row" key={a.drawn_at+"-"+i}><span className="ur-alert-icon">UR</span><div><strong>{a.prize_title}</strong><small>{a.event_title} · {new Date(a.drawn_at).toLocaleString("ja-JP")}</small></div></div>)}</div>:<p className="muted">まだUR速報はありません。</p>):<p className="muted">UR速報はOFFです。</p>}
+          {urAlertEnabled?(urAlerts.length?<div className="ur-alert-list">{urAlerts.map((a,i)=><div className="ur-alert-row" key={a.drawn_at+"-"+i}><span className="ur-alert-icon">UR</span><div><strong>{cardDisplayName(a.prize_title)}</strong><small>{a.event_title} · {new Date(a.drawn_at).toLocaleString("ja-JP")}</small></div></div>)}</div>:<p className="muted">まだUR速報はありません。</p>):<p className="muted">UR速報はOFFです。</p>}
         </div>
         <div className="stats-list">
           {gachaStats.length===0?<div className="card"><p className="muted">まだ集計できるガチャデータがありません。</p></div>:gachaStats.map(s=><div className="card stats-card" key={s.event_id}>
@@ -886,7 +889,7 @@ function Main(){
               {recentDraws.length===0?<p className="muted">まだガチャ履歴がありません。</p>:<div className="mypage-recent-strip">
                 {recentDraws.map((r,i)=><div className={"mypage-recent-card rarity-"+r.rarity.toLowerCase()} key={r.drawn_at+"-"+i}>
                   <div className="mypage-recent-art">{recentDrawAssets[r.prize_id]?<img src={recentDrawAssets[r.prize_id]} alt={r.prize_title}/>:<span>🐰</span>}</div>
-                  <div className="mypage-recent-meta"><span>{r.rarity}</span><strong>{r.prize_title}</strong>{r.is_duplicate?<small>+{r.sp_awarded}SP</small>:<small>NEW</small>}</div>
+                  <div className="mypage-recent-meta"><span>{r.rarity}</span><strong>{cardDisplayName(r.prize_title)}</strong>{r.is_duplicate?<small>+{r.sp_awarded}SP</small>:<small>NEW</small>}</div>
                 </div>)}
               </div>}
             </div>
@@ -894,7 +897,7 @@ function Main(){
             <div className="card mypage-section">
               <div className="row"><div><div className="eyebrow">DOWNLOADS</div><h3>保存できる素材 🎧</h3></div><span className="muted">{downloadable.length}件</span></div>
               {downloadable.length===0&&shopHistory.length===0?<p className="muted">まだ保存できる素材はありません。</p>:<div className="mypage-download-list">
-                {downloadable.slice(0,4).map(x=><div className="mypage-download-row" key={x.prize_id}><div><strong>{x.prize_title}</strong><small>{x.download_kind==="audio"?"音源 / ボイス":x.download_kind==="image"?"画像":x.download_kind==="video"?"動画":"ファイル"}</small></div><button className="btn secondary" disabled={!!rewardLoading} onClick={()=>prizeReward(x.prize_id,x.prize_title,x.rarity,"save")}>保存</button></div>)}
+                {downloadable.slice(0,4).map(x=><div className="mypage-download-row" key={x.prize_id}><div><strong>{cardDisplayName(x.prize_title)}</strong><small>{x.download_kind==="audio"?"音源 / ボイス":x.download_kind==="image"?"画像":x.download_kind==="video"?"動画":"ファイル"}</small></div><button className="btn secondary" disabled={!!rewardLoading} onClick={()=>prizeReward(x.prize_id,x.prize_title,x.rarity,"save")}>保存</button></div>)}
                 {shopHistory.slice(0,3).map(h=><div className="mypage-download-row" key={h.redemption_id}><div><strong>{h.item_title}</strong><small>SP SHOP交換済み</small></div><button className="btn secondary" disabled={!h.reward_path} onClick={()=>downloadShopReward(h)}>受け取る</button></div>)}
               </div>}
             </div>
@@ -986,7 +989,7 @@ function Main(){
                     <div className="ten-card-art ten-strip-art">{(drawCardAssets[drawAssetKey(r)]||(r.rarity==="N"?N_CARD_ARTS[r.prize_title]:undefined))?<img src={drawCardAssets[drawAssetKey(r)]||(r.rarity==="N"?N_CARD_ARTS[r.prize_title]:undefined)} alt={r.prize_title}/>:<span>🐰</span>}</div>
                     <div className="ten-strip-gradient"/>
                     <div className="ten-strip-info">
-                      <strong>{r.prize_title}</strong>
+                      <strong>{cardDisplayName(r.prize_title)}</strong>
                       <div className="ten-strip-bottom">
                         <span className="ten-card-rarity">{r.rarity}</span>
                         {r.is_duplicate?<span className="ten-sp-small">+{r.sp_awarded}SP</span>:null}
@@ -996,7 +999,7 @@ function Main(){
                 </div>
                 <details className="reward-list">
                   <summary>獲得した景品を受け取る</summary>
-                  {pendingResults.map(r=><div key={r.result_position}><strong>{r.prize_title}</strong>{rewardActions(r.prize_id,r.prize_title,r.rarity)}</div>)}
+                  {pendingResults.map(r=><div key={r.result_position}><strong>{cardDisplayName(r.prize_title)}</strong>{rewardActions(r.prize_id,r.prize_title,r.rarity)}</div>)}
                 </details>
                 <div className="ten-share-actions">
                   <button className="btn ten-share-btn" onClick={(e)=>{e.stopPropagation();shareResultImage(pendingResults,"square");}}>⬜ 正方形</button>
@@ -1013,7 +1016,7 @@ function Main(){
                   <div className="gacha-card-shine"/>
                   <div className="gacha-card-rarity">{revealCard.rarity}</div>
                   <div className="gacha-card-art">{(drawCardAssets[drawAssetKey(revealCard)]||(revealCard.rarity==="N"?N_CARD_ARTS[revealCard.prize_title]:undefined))?<img src={drawCardAssets[drawAssetKey(revealCard)]||(revealCard.rarity==="N"?N_CARD_ARTS[revealCard.prize_title]:undefined)} alt={revealCard.prize_title}/>:<span>🐰</span>}</div>
-                  <div className="gacha-card-title">{revealCard.prize_title}</div>
+                  <div className="gacha-card-title">{cardDisplayName(revealCard.prize_title)}</div>
                   <div className={revealCard.is_duplicate?"dupe-badge":"new-badge"}>
                     {revealCard.is_duplicate?"重複 +"+revealCard.sp_awarded+" SP":"NEW!"}
                   </div>
@@ -1034,11 +1037,11 @@ function Main(){
               {urChoiceError?<p className="notice danger">送信できませんでした。もう一度お試しください。<small>{urChoiceError}</small></p>:null}
             </>}
           </div></div>:null}
-          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"square")}>⬜</button><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"portrait")}>▯</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}>{drawCardAssets[drawAssetKey(r)]?<img className="result-card-image" src={drawCardAssets[drawAssetKey(r)]} alt={r.prize_title}/>:null}<span className="rarity">{r.rarity}</span><strong>{r.prize_title}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
+          {results.length>0?<div className={"card stack result-panel rarity-"+animationRarity.toLowerCase()}><div className="row"><h3>✨ RESULT</h3><div className="result-share-actions"><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"square")}>⬜</button><button className="btn secondary share-x-btn" onClick={()=>shareResultImage(results,"portrait")}>▯</button><button className="btn secondary share-x-btn" onClick={shareResultsToX}>𝕏</button></div></div><div className="result-grid">{results.map((r,i)=><div className={"result-card reveal rarity-"+r.rarity.toLowerCase()} style={{animationDelay:(i*90)+"ms"}} key={r.result_position}>{drawCardAssets[drawAssetKey(r)]?<img className="result-card-image" src={drawCardAssets[drawAssetKey(r)]} alt={r.prize_title}/>:null}<span className="rarity">{r.rarity}</span><strong>{cardDisplayName(r.prize_title)}</strong><span className={r.is_duplicate?"dupe-badge":"new-badge"}>{r.is_duplicate?"重複 +"+r.sp_awarded+" SP":"NEW!"}</span></div>)}</div><p className="muted">残り 🎟 {ticketBalance}枚</p></div>:null}
           <details className="card odds-card">
             <summary>提供割合を見る</summary>
             <div className="odds-list">
-              {prizes.map(p=><div className="prob-row" key={p.id}><span><b>{p.rarity}</b> {p.display_title}</span><span>{Number(p.probability).toFixed(2)}%</span></div>)}
+              {prizes.map(p=><div className="prob-row" key={p.id}><span><b>{p.rarity}</b> {cardDisplayName(p.display_title)}</span><span>{Number(p.probability).toFixed(2)}%</span></div>)}
             </div>
           </details>
         </>}
@@ -1067,7 +1070,7 @@ function Main(){
             </div>
 
             {collection.length===0?<div className="card"><p className="muted">まだ図鑑データがありません。</p></div>:["N","R","SR","SSR","UR"].map(rarityName=>{
-              const items=visible.filter(x=>x.rarity===rarityName);
+              const items=visible.filter(x=>x.rarity===rarityName).sort((a,b)=>cardDisplayName(a.prize_title).localeCompare(cardDisplayName(b.prize_title),"ja",{numeric:true}));
               const missingCount=missingByRarity[rarityName]||0;
               if(items.length===0&&missingCount===0)return null;
               const rarityCopies=items.reduce((sum,x)=>sum+(x.owned?Number(x.obtained_count)||0:0),0);
@@ -1081,14 +1084,14 @@ function Main(){
                     <button type="button" className={"collection-card collection-thumb rarity-"+x.rarity.toLowerCase()} key={x.prize_id} onClick={()=>setSelectedCollection(x)}>
                       <span className="rarity">{x.rarity}</span>
                       <div className="collection-card-art">{(signedAssets[x.prize_id]?.card||x.card_image_url)?<img src={signedAssets[x.prize_id]?.card||x.card_image_url||""} alt={x.prize_title}/>:<span>🐰</span>}</div>
-                      <strong>{x.prize_title}</strong>
+                      <strong>{cardDisplayName(x.prize_title)}</strong>
                       <span className="muted">獲得 {x.obtained_count}回</span>
                     </button>
                   :
                     <div className={"collection-card collection-thumb locked rarity-"+x.rarity.toLowerCase()} key={x.prize_id}>
                       <span className="rarity">{x.rarity}</span>
                       <div className="collection-card-art collection-lock-art"><span>🔒</span></div>
-                      <strong>{x.prize_title}</strong>
+                      <strong>{cardDisplayName(x.prize_title)}</strong>
                       <span className="muted">未所持</span>
                     </div>
                   )}
@@ -1106,7 +1109,7 @@ function Main(){
               <div className="row"><h3>DOWNLOADS 🎧</h3><span className="muted">獲得済み</span></div>
               <div className="collection-download-list">
                 {visible.filter(x=>x.owned&&x.rarity!=="UR").map(x=><div className="collection-download-row" key={x.prize_id}>
-                  <div><strong>{x.prize_title}</strong><div className="muted">{x.download_kind==="audio"?"音源 / ボイス":x.download_kind==="image"?"画像":x.download_kind==="video"?"動画":"ファイル"}</div></div>
+                  <div><strong>{cardDisplayName(x.prize_title)}</strong><div className="muted">{x.download_kind==="audio"?"音源 / ボイス":x.download_kind==="image"?"画像":x.download_kind==="video"?"動画":"ファイル"}</div></div>
                   {rewardActions(x.prize_id,x.prize_title,x.rarity)}
                 </div>)}
               </div>
@@ -1121,7 +1124,8 @@ function Main(){
               <div className="collection-large-art">{(signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url)?<img src={signedAssets[selectedCollection.prize_id]?.card||selectedCollection.card_image_url||""} alt={selectedCollection.prize_title}/>:<span>🐰</span>}</div>
               <div className="collection-large-info">
                 <span className={"rarity-pill rarity-"+selectedCollection.rarity.toLowerCase()}>{selectedCollection.rarity}</span>
-                <h3>{selectedCollection.prize_title}</h3>
+                <h3>{cardDisplayName(selectedCollection.prize_title)}</h3>
+                {cardDisplayName(selectedCollection.prize_title)!==selectedCollection.prize_title&&selectedCollection.rarity!=="N"?<p className="muted">景品名　{selectedCollection.prize_title}</p>:null}
                 <span className="muted">獲得 {selectedCollection.obtained_count}回</span>
               </div>
             </div>
@@ -1147,7 +1151,7 @@ function Main(){
           </div>)}</div>:null}
       </>:<div className="card"><p className="muted">ページが見つかりません。</p></div>}
     </>}
-    {urToast&&!animating?<button className="ur-toast" onClick={()=>{setUrToast(null);window.location.href="/?view=stats"}}><span>🔔 UR速報</span><strong>{urToast.prize_title}</strong></button>:null}
+    {urToast&&!animating?<button className="ur-toast" onClick={()=>{setUrToast(null);window.location.href="/?view=stats"}}><span>🔔 UR速報</span><strong>{cardDisplayName(urToast.prize_title)}</strong></button>:null}
     {newTitle&&!animating?<div className="title-unlock-overlay" onClick={closeNewTitle}>
       <div className="title-unlock-backdrop"/>
       <div className="title-unlock-card" onClick={e=>e.stopPropagation()}>
