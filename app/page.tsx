@@ -156,7 +156,8 @@ function Main(){
   useEffect(()=>{
     if(!supabase){setReady(true);return;}
     supabase.auth.getUser().then(async({data,error})=>{
-      if(error)setError(error.message);
+      // No stored session is the normal signed-out state, not a page error.
+      if(error&&!/auth session missing/i.test(error.message))setError(error.message);
       setUser(data.user);
       if(data.user)await refreshCore();
       setReady(true);
