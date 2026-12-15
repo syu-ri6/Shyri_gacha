@@ -15,7 +15,7 @@ const missions:{kind:Kind;title:string;description:string;emoji:string}[]=[
  {kind:"handmade_photo",title:"手作り作品の写真",description:"しゅりを思って作ったものや飾りつけを、写真で見せてね。",emoji:"🧵"},
  {kind:"birthday_video",title:"お祝い動画",description:"10〜20秒くらいのお祝い動画を届けよう。顔出しはしなくても大丈夫。",emoji:"🎥"}
 ];
-const statusLabel={pending:"確認待ち",approved:"承認済み・チケット付与済み",rejected:"再送できます"};
+const statusLabel={pending:"確認待ち",approved:"承認済み",rejected:"再送できます"};
 export default function GiftMissionsPage(){
  const supabase=getSupabase(),[token,setToken]=useState(""),[authReady,setAuthReady]=useState(false);
  const[submissions,setSubmissions]=useState<Submission[]>([]),[kind,setKind]=useState<Kind>("illustration"),[file,setFile]=useState<File|null>(null);
@@ -40,7 +40,7 @@ export default function GiftMissionsPage(){
  const accept=kind==="illustration"||kind==="handmade_photo"?"image/jpeg,image/png,image/webp,image/gif":kind==="voice_message"?"audio/mp4,audio/x-m4a,audio/m4a,audio/mpeg,audio/wav,audio/x-wav,audio/webm,audio/aac,audio/ogg":"video/mp4,video/webm,video/quicktime";
  const fileHelp=kind==="illustration"?"JPEG・PNG・WebP・GIF／8MBまで":kind==="handmade_photo"?"JPEG・PNG・WebP・GIF／8MBまで":kind==="voice_message"?"M4A・MP3・WAVなど／10MBまで": "MP4・WebM・MOV／25MBまで";
  return <AppShell><main className={styles.page}>
-  <header className={styles.hero}><span className={styles.eyebrow}>SHURI'S HAPPY MISSION</span><h1>しゅりにプレゼントを届けよう</h1><p>確認してOKしたら、選んだミッションごとにガチャチケットを1枚プレゼント🎟</p></header>
+  <header className={styles.hero}><span className={styles.eyebrow}>SHURI'S HAPPY MISSION</span><h1>しゅりにプレゼントを届けよう</h1><p>承認後、ミッション画面から各チケット1枚を受け取れます🎟</p></header>
   <div className={styles.links}><Link href="/gift-gallery">みんなのイラストギャラリーを見る →</Link></div>
   {!authReady?<p className={styles.notice}>ログイン状態を確認中...</p>:!token?<p className={styles.notice}>参加にはログインが必要です。<Link href="/">ホームからログインしてね。</Link></p>:null}
   {error?<p className={styles.error} role="alert">{error}</p>:null}{message?<p className={styles.success} role="status">{message}</p>:null}
@@ -56,7 +56,7 @@ export default function GiftMissionsPage(){
     {kind==="birthday_video"?<p className={styles.privacy}>動画はしゅりだけが見られます。顔を映さず、声や手元だけでも大丈夫。</p>:null}
     {kind==="handmade_photo"?<p className={styles.privacy}>写真はしゅりだけが見られます。</p>:null}
     {kind==="birthday_post"?<label className={styles.fieldLabel}>Xの投稿URL<input type="url" value={postUrl} onChange={e=>setPostUrl(e.target.value)} placeholder="https://x.com/..." disabled={locked}/><small>お祝いポストを投稿して、そのURLを貼ってね。</small></label>:null}
-    {current?.status==="approved"?<p className={styles.success}>ありがとう！チケット1枚を付与したよ🎟</p>:null}
+    {current?.status==="approved"?<p className={styles.success}>ありがとう！<Link href="/?view=missions">ミッション画面で受取状況を確認してね🎟</Link></p>:null}
     {!locked?<button type="button" className={styles.submit} disabled={busy} onClick={submit}>{busy?"送信中...":"しゅりに届ける 💌"}</button>:null}<p className={styles.footnote}>各ミッションは1人1回まで。却下された場合は内容を直して再送できます。</p>
    </div>
   </section>:null}

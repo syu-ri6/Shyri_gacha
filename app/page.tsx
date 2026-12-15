@@ -32,6 +32,8 @@ type SpShopItem={id:string;event_id:string;event_title:string;title:string;descr
 type SpRedemption={redemption_id:string;item_id:string;event_id:string;item_title:string;cost:number;reward_path:string|null;reward_kind:"audio"|"image"|"video"|"file"|null;created_at:string};
 type MyTitle={title_id:string;title_name:string;description:string|null;icon:string|null;acquired_at:string;equipped:boolean};
 type MissionItem={mission_id:string;code:string;title:string;description:string|null;trigger_type:string;target_count:number;trigger_value:string|null;progress:number;completed:boolean;claimed:boolean;reward_ticket:number;reward_sp:number;reward_title_name:string|null;reward_title_icon:string|null};
+type GiftReward={submission_id:string;kind:string;reviewed_at:string|null;claimed:boolean};
+const giftRewardLabels:Record<string,string>={illustration:"🎨 お誕生日イラスト",letter:"💌 お誕生日のお手紙",birthday_post:"🎂 お誕生日ポスト",voice_message:"🎙️ お祝いボイス",stream_memory:"💭 配信の思い出",handmade_photo:"🧵 手作り作品の写真",birthday_video:"🎥 お祝い動画"};
 type PityStatus={event_id:string;threshold:number|null;pulls_since_reset:number;remaining:number|null;enabled:boolean};
 type UrAlert={event_title:string;prize_title:string;rarity:string;drawn_at:string};
 type GachaStats={event_id:string;event_title:string;total_pulls:number;unique_players:number;n_count:number;r_count:number;sr_count:number;ssr_count:number;ur_count:number;duplicate_count:number;total_sp_awarded:number};
@@ -93,6 +95,7 @@ function Main(){
   const [myTitles,setMyTitles]=useState<MyTitle[]>([]);
   const [newTitleQueue,setNewTitleQueue]=useState<MyTitle[]>([]);
   const [missions,setMissions]=useState<MissionItem[]>([]);
+  const [giftRewards,setGiftRewards]=useState<GiftReward[]>([]);
   const [pityStatus,setPityStatus]=useState<PityStatus|null>(null);
   const [urAlertEnabled,setUrAlertEnabled]=useState(true);
   const [urAlerts,setUrAlerts]=useState<UrAlert[]>([]);
@@ -154,6 +157,17 @@ function Main(){
     setPrizes((ps.data??[]) as GachaPrize[]);
     setPityStatus((pity.data?.[0]??null) as PityStatus|null);
   }
+
+  useEffect(()=>{
+    if(!user||!supabase){setGiftRewards([]);return;}
+    if(!(view==="home"||view==="missions"||view==="profile"))return;
+    let active=true;
+    supabase.rpc("shuri_get_my_gift_rewards").then(({data,error})=>{
+      if(!active)return;
+      if(error)setError(error.message);else setGiftRewards((data??[]) as GiftReward[]);
+    });
+    return ()=>{active=false;};
+  },[user,view,supabase]);
 
   useEffect(()=>{
     if(!supabase){setReady(true);return;}
@@ -361,6 +375,21 @@ function Main(){
       await detectNewTitles(titlesBefore);
     }
     setBusy(false);
+  }
+
+  async function claimGiftReward(gift:GiftReward){
+    if(!supabase||busy||gift.claimed)return;
+    setBusy(true);setError("");
+    try{
+      const {error:e}=await supabase.rpc("shuri_claim_gift_reward",{target_submission:gift.submission_id});
+      if(e){setError(e.message);}
+      else{
+        setGiftRewards(rows=>rows.map(row=>row.submission_id===gift.submission_id?{...row,claimed:true}:row));
+        await refreshCore();
+      }
+      const {data,error:refreshError}=await supabase.rpc("shuri_get_my_gift_rewards");
+      if(refreshError)setError(refreshError.message);else setGiftRewards((data??[]) as GiftReward[]);
+    }finally{setBusy(false);}
   }
 
   async function saveName(){
@@ -711,6 +740,7 @@ function Main(){
     setTimeout(()=>URL.revokeObjectURL(url),3000);
   }
 
+  const claimableCount=missions.filter(m=>m.completed&&!m.claimed).length+giftRewards.filter(g=>!g.claimed).length;
   const statusLabel=profile?.verification_status==="verified"?"✅ 確認済み":profile?.verification_status==="pending"?"⏳ 承認待ち":profile?.verification_status==="rejected"?"❌ 再確認が必要":"未確認";
   const rarityRank:Record<string,number>={N:1,R:2,SR:3,SSR:4,UR:5};
   const bestRevealCard=pendingResults.length?pendingResults.reduce((a,b)=>(rarityRank[b.rarity]||0)>(rarityRank[a.rarity]||0)?b:a,pendingResults[0]):null;
@@ -807,13 +837,13 @@ function Main(){
         <Link className="home-login-status" href="/?view=profile"><span>✅ Googleログイン済み</span><small>本人確認：{statusLabel}　›</small></Link>
         <div className="card mission-home-card">
           <div><div className="eyebrow">MISSIONS</div><h3>⭐ ミッション</h3><p className="muted">進捗をためて、チケット・SP・称号をGET。</p></div>
-          <div className="mission-home-status"><strong>{missions.filter(m=>m.completed&&!m.claimed).length}</strong><span>受取可能</span></div>
+          <div className="mission-home-status"><strong>{claimableCount}</strong><span>受取可能</span></div>
           <Link className="btn block" href="/?view=missions">ミッションを見る</Link>
         </div>
         {urAlertEnabled&&urAlerts[0]?<div className="card ur-home-card"><div><div className="eyebrow">UR速報</div><strong>🔔 {cardDisplayName(urAlerts[0].prize_title)}</strong><p className="muted">{urAlerts[0].event_title} · {new Date(urAlerts[0].drawn_at).toLocaleString("ja-JP")}</p></div><Link href="/?view=stats" className="btn secondary">見る</Link></div>:null}
         
       </>:view==="missions"?<>
-        <div className="row"><div><div className="eyebrow">MISSIONS</div><h2>⭐ ミッション</h2></div><span className="tag">{missions.filter(m=>m.completed&&!m.claimed).length} 受取可能</span></div>
+        <div className="row"><div><div className="eyebrow">MISSIONS</div><h2>⭐ ミッション</h2></div><span className="tag">{claimableCount} 受取可能</span></div>
         {missions.length===0?<div className="card"><p className="muted">現在公開中の通常ミッションはありません。</p></div>:<div className="mission-list">
           {missions.map(m=>{
             const pct=Math.min(100,Math.round((Number(m.progress)/Math.max(1,Number(m.target_count)))*100));
@@ -832,8 +862,13 @@ function Main(){
             </div>
           })}
         </div>}
+        {giftRewards.length>0?<div className="mission-list">{giftRewards.map(g=><div className={g.claimed?"mission-card claimed":"mission-card completed"} key={g.submission_id}>
+          <div className="mission-card-head"><div><strong>{giftRewardLabels[g.kind]||"🎁 お誕生日プレゼント"}</strong><p className="muted">しゅりがプレゼントを承認しました。</p></div><span className="mission-state">{g.claimed?"受取済み":"達成！"}</span></div>
+          <div className="mission-progress"><span style={{width:"100%"}}/></div>
+          <div className="mission-card-bottom"><div className="mission-reward-chips"><span>🎟 ガチャチケット 1枚</span></div><button className="btn" disabled={busy||g.claimed} onClick={()=>claimGiftReward(g)}>{g.claimed?"受取済み":"受け取る"}</button></div>
+        </div>)}</div>:null}
         <div className="mission-card gift-mission-card">
-          <div className="mission-card-head"><div><strong>🎁 しゅりへのお誕生日プレゼント</strong><p className="muted">イラスト・手紙・お祝いポストを届けよう。しゅりが確認してOKしたら、ガチャチケット1枚！</p></div><span className="mission-state">参加受付中</span></div>
+          <div className="mission-card-head"><div><strong>🎁 しゅりへのお誕生日プレゼント</strong><p className="muted">プレゼントを届けよう。承認後、このミッション欄からチケットを受け取れます。</p></div><span className="mission-state">参加受付中</span></div>
           <div className="mission-card-bottom"><div className="mission-reward-chips"><span>🎨 イラスト</span><span>💌 手紙</span><span>🎂 ポスト</span><span>🎙️ ボイス</span><span>💭 思い出</span><span>🧵 手作り作品</span><span>🎥 動画</span><span>🎟 承認で各1枚</span></div><Link className="btn" href="/gift-missions">プレゼントを届ける</Link></div>
           <p className="muted small">各ミッション1人1回。イラストは公開希望を選んだ作品だけ、承認後にギャラリーへ掲載されます。</p>
         </div>
@@ -859,7 +894,7 @@ function Main(){
           const ownedCards=collection.filter(x=>x.owned).length;
           const totalCards=collection.length;
           const collectionPct=totalCards?Math.round((ownedCards/totalCards)*100):0;
-          const claimable=missions.filter(m=>m.completed&&!m.claimed).length;
+          const claimable=claimableCount;
           const downloadable=collection.filter(x=>x.owned&&(x.download_path||x.download_url));
           return <>
             <div className="mypage-hero">
