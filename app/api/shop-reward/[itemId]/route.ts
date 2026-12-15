@@ -37,7 +37,20 @@ export async function GET(req:NextRequest,{params}:{params:Promise<{itemId:strin
     });
   }
 
-  if(itemId!==LEGACY_AUDIO_ITEM_ID||redemption.reward_path!=="local:nandeyanen")return new Response("Not found",{status:404});
+  const letterAsset=redemption.reward_path==="local:shuri-letter-pink"?"letter-thanks-pink.jpeg":redemption.reward_path==="local:shuri-letter-blue"?"letter-cheer-blue.jpeg":null;
+  if(letterAsset){
+    const bytes=await readFile(path.join(process.cwd(),"public","rewards",letterAsset));
+    return new Response(new Uint8Array(bytes),{
+      headers:{
+        "Content-Type":"image/jpeg",
+        "Content-Disposition":'attachment; filename="'+letterAsset+'"',
+        "Cache-Control":"private, no-store",
+        "X-Content-Type-Options":"nosniff"
+      }
+    });
+  }
+
+    if(itemId!==LEGACY_AUDIO_ITEM_ID||redemption.reward_path!=="local:nandeyanen")return new Response("Not found",{status:404});
 
   const b64=
     (process.env.TEST_REWARD_NANDEYANEN_B64_0??"")+
