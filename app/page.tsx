@@ -872,6 +872,21 @@ function Main(){
       {view==="home"?<>
         <div className="eyebrow">WELCOME BACK</div>{myTitles.find(t=>t.equipped)?<div className="equipped-title-badge">{myTitles.find(t=>t.equipped)?.icon||"🏅"} {myTitles.find(t=>t.equipped)?.title_name}</div>:null}<h2>{profile?.reality_name||"しゅりなー"} さん 🐰</h2>
         <div className="hero home-feature-hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
+        <section className="home-ticket-notice" aria-label="ガチャ参加方法">
+          <div className="home-ticket-notice-label">🎟 参加方法のお知らせ</div>
+          <h3>ミッションで手に入る<br/>無料チケットで引けます！</h3>
+          <p>コインで応援して参加する場合は、配信内の案内で対象ギフトや条件を確認してください。参加は任意です。</p>
+        </section>
+        <details className="card home-notice">
+          <summary>📌 ご利用前の注意事項</summary>
+          <ul>
+            <li>ガチャはチケットを使って引けます。1回は1枚、10回は10枚です。</li>
+            <li>提供割合と景品の内容は、ガチャ画面で確認できます。</li>
+            <li>所持済みカードが出た場合は、カードごとに決まったSPが付与されます。</li>
+            <li>獲得した壁紙・ボイス・BGMは図鑑から確認・保存できます。URの特典は獲得後に選んでください。</li>
+            <li>SPショップの商品は各1人1回まで交換できます。交換後は商品一覧から消え、交換履歴から再保存できます。</li>
+          </ul>
+        </details>
         <div className="grid"><div className="stat"><div className="muted">🎟 SHURI TICKET</div><strong>{ticketBalance}</strong><span className="small"> 枚</span></div><div className="stat"><div className="muted">✨ SHURI POINT</div><strong>{spBalance}</strong><span className="small"> SP</span></div></div>
         <Link className="home-login-status" href="/?view=profile"><span>✅ Googleログイン済み</span><small>本人確認：{statusLabel}　›</small></Link>
         <div className="card mission-home-card">
