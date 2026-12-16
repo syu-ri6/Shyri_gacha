@@ -874,8 +874,8 @@ function Main(){
         <div className="hero home-feature-hero"><div className="eyebrow">SHURI GACHA</div><h1>LET'S<br/>DRAW!</h1><p>開催中のイベントはガチャページから。</p><Link className="btn secondary" href="/?view=gacha">ガチャへ →</Link></div>
         <section className="home-ticket-notice" aria-label="ガチャ参加方法">
           <div className="home-ticket-notice-label">🎟 参加方法のお知らせ</div>
-          <h3>ミッションで手に入る<br/>無料チケットで引けます！</h3>
-          <p>コインで応援して参加する場合は、配信内の案内で対象ギフトや条件を確認してください。参加は任意です。</p>
+          <h3>ミッションの無料チケットで<br/>ガチャに参加できます！</h3>
+          <p>配信では、コインを使った参加方法をご案内することもあります。対象ギフトや必要数などを確認し、参加はご自身の判断でお願いします。</p>
         </section>
         <details className="card home-notice">
           <summary>📌 ご利用前の注意事項</summary>
