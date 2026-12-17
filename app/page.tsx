@@ -68,7 +68,7 @@ function fixedCardArt(item:Pick<CollectionItem,"rarity"|"prize_title"|"card_imag
   if(item.prize_title==="やる気がログアウトしたあなたへ")return "/cards/ssr-27.webp";
   if(item.prize_title==="26 おやつ会議")return "/cards/ssr-27.webp";
   if(item.prize_title==="27 夜ふかしライブ")return "/cards/ssr-28.webp";
-  if(item.prize_title==="28 花火ステージ")return "/cards/ssr-28-card.png";
+  if(item.prize_title==="28 花火ステージ")return "/cards/ssr-28-card.webp";
   return validMediaUrl(item.card_image_url);
 }
 
